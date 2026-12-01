@@ -30,6 +30,31 @@ export type Appointment = {
   clientPhone: string
 }
 
+export type DayOfWeek =
+  | 'MONDAY'
+  | 'TUESDAY'
+  | 'WEDNESDAY'
+  | 'THURSDAY'
+  | 'FRIDAY'
+  | 'SATURDAY'
+  | 'SUNDAY'
+
+export type WeeklyHour = {
+  dayOfWeek: DayOfWeek
+  active: boolean
+  workStart: string
+  workEnd: string
+  lunchStart: string | null
+  lunchEnd: string | null
+}
+
+export type BlockedPeriod = {
+  id: number
+  startsAt: string
+  endsAt: string
+  reason: string | null
+}
+
 async function request<T>(
   path: string,
   options: RequestInit = {},
@@ -105,4 +130,29 @@ export const api = {
       {},
       token,
     ),
+  getBarberSchedule: (token: string) =>
+    request<{ days: WeeklyHour[] }>('/api/barber/schedule', {}, token),
+  updateBarberSchedule: (token: string, days: WeeklyHour[]) =>
+    request<{ days: WeeklyHour[] }>(
+      '/api/barber/schedule',
+      { method: 'PUT', body: JSON.stringify({ days }) },
+      token,
+    ),
+  listBarberBlocks: (token: string, from: string, to: string) =>
+    request<{ blocks: BlockedPeriod[] }>(
+      `/api/barber/blocks?from=${from}&to=${to}`,
+      {},
+      token,
+    ),
+  createBarberBlock: (
+    token: string,
+    body: { startsAt: string; endsAt: string; reason?: string },
+  ) =>
+    request<BlockedPeriod>(
+      '/api/barber/blocks',
+      { method: 'POST', body: JSON.stringify(body) },
+      token,
+    ),
+  deleteBarberBlock: (token: string, id: number) =>
+    request<void>(`/api/barber/blocks/${id}`, { method: 'DELETE' }, token),
 }

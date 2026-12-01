@@ -26,8 +26,6 @@ app:
     secret: ${JWT_SECRET:barbearia-almeida-dev-secret-change-me-in-production-32chars}
     expiration-ms: 86400000
   business:
-    open-hour: 9
-    close-hour: 19
     slot-minutes: 30
     timezone: America/Sao_Paulo
 

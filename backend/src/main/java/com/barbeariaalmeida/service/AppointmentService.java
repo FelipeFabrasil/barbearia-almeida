@@ -6,13 +6,14 @@ import com.barbeariaalmeida.dto.BookingDtos.CreateAppointmentRequest;
 import com.barbeariaalmeida.entity.Appointment;
 import com.barbeariaalmeida.entity.AppointmentStatus;
 import com.barbeariaalmeida.entity.Barber;
+import com.barbeariaalmeida.entity.BarberBlockedPeriod;
+import com.barbeariaalmeida.entity.BarberWeeklyHour;
 import com.barbeariaalmeida.entity.Client;
 import com.barbeariaalmeida.entity.ServiceOffering;
 import com.barbeariaalmeida.repository.AppointmentRepository;
 import com.barbeariaalmeida.repository.BarberRepository;
 import com.barbeariaalmeida.repository.ClientRepository;
 import com.barbeariaalmeida.repository.ServiceOfferingRepository;
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -29,6 +30,7 @@ public class AppointmentService {
     private final ClientRepository clientRepository;
     private final BarberRepository barberRepository;
     private final ServiceOfferingRepository serviceRepository;
+    private final BarberScheduleService scheduleService;
     private final BusinessProperties businessProperties;
 
     public AppointmentService(
@@ -36,11 +38,13 @@ public class AppointmentService {
             ClientRepository clientRepository,
             BarberRepository barberRepository,
             ServiceOfferingRepository serviceRepository,
+            BarberScheduleService scheduleService,
             BusinessProperties businessProperties) {
         this.appointmentRepository = appointmentRepository;
         this.clientRepository = clientRepository;
         this.barberRepository = barberRepository;
         this.serviceRepository = serviceRepository;
+        this.scheduleService = scheduleService;
         this.businessProperties = businessProperties;
     }
 
@@ -71,7 +75,7 @@ public class AppointmentService {
 
         LocalDateTime startsAt = request.startsAt();
         LocalDateTime endsAt = startsAt.plusMinutes(service.getDurationMinutes());
-        validateBusinessHours(startsAt, endsAt);
+        validateAvailability(barber.getId(), startsAt, endsAt);
 
         List<Appointment> overlapping =
                 appointmentRepository.findOverlapping(
@@ -122,10 +126,8 @@ public class AppointmentService {
     @Transactional(readOnly = true)
     public List<AppointmentResponse> listBarberAgenda(
             Long barberId, LocalDate from, LocalDate to) {
-        LocalDateTime start =
-                LocalDateTime.of(from, LocalTime.of(businessProperties.getOpenHour(), 0));
-        LocalDateTime end =
-                LocalDateTime.of(to, LocalTime.of(businessProperties.getCloseHour(), 0));
+        LocalDateTime start = from.atStartOfDay();
+        LocalDateTime end = to.plusDays(1).atStartOfDay();
         return appointmentRepository
                 .findByBarberIdAndStatusAndStartsAtBetweenOrderByStartsAtAsc(
                         barberId, AppointmentStatus.SCHEDULED, start, end)
@@ -134,18 +136,39 @@ public class AppointmentService {
                 .toList();
     }
 
-    private void validateBusinessHours(LocalDateTime startsAt, LocalDateTime endsAt) {
-        if (startsAt.getDayOfWeek() == DayOfWeek.SUNDAY) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Fechado aos domingos");
-        }
-        LocalTime open = LocalTime.of(businessProperties.getOpenHour(), 0);
-        LocalTime close = LocalTime.of(businessProperties.getCloseHour(), 0);
-        if (startsAt.toLocalTime().isBefore(open) || endsAt.toLocalTime().isAfter(close)) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Fora do horário de funcionamento");
-        }
+    private void validateAvailability(Long barberId, LocalDateTime startsAt, LocalDateTime endsAt) {
         if (startsAt.getMinute() % businessProperties.getSlotMinutes() != 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Horário inválido para slot");
+        }
+        if (!endsAt.toLocalDate().equals(startsAt.toLocalDate())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Agendamento deve caber no mesmo dia");
+        }
+
+        BarberWeeklyHour day =
+                scheduleService
+                        .findActiveDay(barberId, startsAt.getDayOfWeek())
+                        .orElseThrow(
+                                () ->
+                                        new ResponseStatusException(
+                                                HttpStatus.BAD_REQUEST,
+                                                "Barbeiro não atende neste dia"));
+
+        LocalTime startTime = startsAt.toLocalTime();
+        LocalTime endTime = endsAt.toLocalTime();
+
+        if (!scheduleService.withinWorkingHours(day, startTime, endTime)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Fora do horário de funcionamento do barbeiro");
+        }
+        if (scheduleService.overlapsLunch(day, startTime, endTime)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Horário de almoço");
+        }
+
+        List<BarberBlockedPeriod> blocks =
+                scheduleService.findBlocksOverlapping(barberId, startsAt, endsAt);
+        if (!blocks.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Horário bloqueado pelo barbeiro");
         }
     }
 
