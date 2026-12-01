@@ -287,7 +287,7 @@ export function handleDemoRequest<T>(
     const lunchEnd = day.lunchEnd ? toMinutes(day.lunchEnd) : null
     const duration = service.durationMinutes
     const appointments = getAppointments().filter(
-      (item) => item.barberId === barberId && item.status !== 'CANCELLED',
+      (item) => item.barberId === barberId && item.status === 'SCHEDULED',
     )
     const blocks = getBlocks()
     const slots: Slot[] = []
@@ -340,7 +340,7 @@ export function handleDemoRequest<T>(
       serviceName: service.name,
       startsAt,
       endsAt: addMinutes(startsAt, service.durationMinutes),
-      status: 'BOOKED',
+      status: 'SCHEDULED',
       clientName: user.fullName,
       clientPhone: user.phone,
     }
@@ -353,7 +353,7 @@ export function handleDemoRequest<T>(
     const user = parseDemoToken(token ?? '')
     if (!user || user.role !== 'CLIENT') throw new Error('Não autorizado')
     return getAppointments().filter(
-      (item) => item.clientPhone === user.phone && item.status !== 'CANCELLED',
+      (item) => item.clientPhone === user.phone && item.status === 'SCHEDULED',
     ) as T
   }
 
@@ -374,7 +374,8 @@ export function handleDemoRequest<T>(
     const from = url.searchParams.get('from') ?? ''
     const to = url.searchParams.get('to') ?? ''
     const appointments = getAppointments().filter((item) => {
-      if (item.barberId !== user.userId || item.status === 'CANCELLED') return false
+      if (item.barberId !== user.userId) return false
+      if (item.status !== 'SCHEDULED' && item.status !== 'COMPLETED') return false
       const day = item.startsAt.slice(0, 10)
       return day >= from && day <= to
     })
@@ -383,6 +384,40 @@ export function handleDemoRequest<T>(
       barberName: user.fullName,
       appointments,
     } as T
+  }
+
+  const completeMatch = /^\/api\/barber\/appointments\/(\d+)\/complete$/.exec(pathname)
+  if (completeMatch && method === 'POST') {
+    const user = parseDemoToken(token ?? '')
+    if (!user || user.role !== 'BARBER') throw new Error('Não autorizado')
+    const id = Number(completeMatch[1])
+    const all = getAppointments()
+    const index = all.findIndex((item) => item.id === id)
+    if (index < 0) throw new Error('Agendamento não encontrado')
+    if (all[index].barberId !== user.userId) throw new Error('Agendamento de outro barbeiro')
+    if (all[index].status === 'CANCELLED') {
+      throw new Error('Agendamento cancelado não pode ser atendido')
+    }
+    all[index] = { ...all[index], status: 'COMPLETED' }
+    writeJson(DEMO_APPOINTMENTS_KEY, all)
+    return all[index] as T
+  }
+
+  const reopenMatch = /^\/api\/barber\/appointments\/(\d+)\/reopen$/.exec(pathname)
+  if (reopenMatch && method === 'POST') {
+    const user = parseDemoToken(token ?? '')
+    if (!user || user.role !== 'BARBER') throw new Error('Não autorizado')
+    const id = Number(reopenMatch[1])
+    const all = getAppointments()
+    const index = all.findIndex((item) => item.id === id)
+    if (index < 0) throw new Error('Agendamento não encontrado')
+    if (all[index].barberId !== user.userId) throw new Error('Agendamento de outro barbeiro')
+    if (all[index].status !== 'COMPLETED') {
+      throw new Error('Só é possível reabrir atendimentos concluídos')
+    }
+    all[index] = { ...all[index], status: 'SCHEDULED' }
+    writeJson(DEMO_APPOINTMENTS_KEY, all)
+    return all[index] as T
   }
 
   if (pathname === '/api/barber/schedule' && method === 'GET') {
