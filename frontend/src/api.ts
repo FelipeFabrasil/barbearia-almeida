@@ -1,0 +1,108 @@
+const API_BASE = import.meta.env.VITE_API_URL ?? ''
+
+export type AuthResponse = {
+  token: string
+  role: 'CLIENT' | 'BARBER'
+  userId: number
+  fullName: string
+  phone: string
+}
+
+export type Barber = { id: number; name: string }
+export type ServiceOffering = {
+  id: number
+  code: string
+  name: string
+  durationMinutes: number
+  price: number
+}
+export type Slot = { startsAt: string; endsAt: string }
+export type Appointment = {
+  id: number
+  barberId: number
+  barberName: string
+  serviceId: number
+  serviceName: string
+  startsAt: string
+  endsAt: string
+  status: string
+  clientName: string
+  clientPhone: string
+}
+
+async function request<T>(
+  path: string,
+  options: RequestInit = {},
+  token?: string | null,
+): Promise<T> {
+  const headers = new Headers(options.headers)
+  if (!headers.has('Content-Type') && options.body) {
+    headers.set('Content-Type', 'application/json')
+  }
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`)
+  }
+
+  const response = await fetch(`${API_BASE}${path}`, { ...options, headers })
+  if (!response.ok) {
+    let message = 'Falha na requisição'
+    try {
+      const data = (await response.json()) as { message?: string }
+      if (data.message) message = data.message
+    } catch {
+      /* ignore */
+    }
+    throw new Error(message)
+  }
+  if (response.status === 204) {
+    return undefined as T
+  }
+  return (await response.json()) as T
+}
+
+export const api = {
+  register: (body: { phone: string; fullName: string; password: string }) =>
+    request<AuthResponse>('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  login: (body: { phone: string; password: string }) =>
+    request<AuthResponse>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  barberLogin: (body: { phone: string; password: string }) =>
+    request<AuthResponse>('/api/auth/barber/login', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  listBarbers: () => request<Barber[]>('/api/barbers'),
+  listServices: () => request<ServiceOffering[]>('/api/services'),
+  listSlots: (barberId: number, serviceId: number, date: string) =>
+    request<Slot[]>(
+      `/api/barbers/${barberId}/slots?serviceId=${serviceId}&date=${date}`,
+    ),
+  createAppointment: (
+    token: string,
+    body: { barberId: number; serviceId: number; startsAt: string },
+  ) =>
+    request<Appointment>(
+      '/api/appointments',
+      { method: 'POST', body: JSON.stringify(body) },
+      token,
+    ),
+  myAppointments: (token: string) =>
+    request<Appointment[]>('/api/appointments/mine', {}, token),
+  cancelAppointment: (token: string, id: number) =>
+    request<Appointment>(
+      `/api/appointments/${id}/cancel`,
+      { method: 'POST' },
+      token,
+    ),
+  barberAgenda: (token: string, from: string, to: string) =>
+    request<{ appointments: Appointment[] }>(
+      `/api/barber/agenda?from=${from}&to=${to}`,
+      {},
+      token,
+    ),
+}

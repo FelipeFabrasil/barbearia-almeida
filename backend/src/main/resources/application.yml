@@ -1,0 +1,36 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: barbearia-almeida
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:barbearia_almeida}
+    username: ${DB_USER:barbearia}
+    password: ${DB_PASSWORD:barbearia}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: America/Sao_Paulo
+  jackson:
+    time-zone: America/Sao_Paulo
+    serialization:
+      write-dates-as-timestamps: false
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:barbearia-almeida-dev-secret-change-me-in-production-32chars}
+    expiration-ms: 86400000
+  business:
+    open-hour: 9
+    close-hour: 19
+    slot-minutes: 30
+    timezone: America/Sao_Paulo
+
+logging:
+  level:
+    org.springframework.security: INFO

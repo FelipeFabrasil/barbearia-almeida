@@ -1,0 +1,116 @@
+package com.barbeariaalmeida.service;
+
+import com.barbeariaalmeida.dto.AuthDtos.AuthResponse;
+import com.barbeariaalmeida.dto.AuthDtos.LoginRequest;
+import com.barbeariaalmeida.dto.AuthDtos.RegisterRequest;
+import com.barbeariaalmeida.entity.Barber;
+import com.barbeariaalmeida.entity.Client;
+import com.barbeariaalmeida.repository.BarberRepository;
+import com.barbeariaalmeida.repository.ClientRepository;
+import com.barbeariaalmeida.security.JwtService;
+import com.barbeariaalmeida.security.UserPrincipal;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+public class AuthService {
+
+    private final ClientRepository clientRepository;
+    private final BarberRepository barberRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
+
+    public AuthService(
+            ClientRepository clientRepository,
+            BarberRepository barberRepository,
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService) {
+        this.clientRepository = clientRepository;
+        this.barberRepository = barberRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
+    }
+
+    @Transactional
+    public AuthResponse registerClient(RegisterRequest request) {
+        String phone = normalizePhone(request.phone());
+        if (clientRepository.existsByPhone(phone)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Telefone já cadastrado");
+        }
+        Client client = new Client();
+        client.setPhone(phone);
+        client.setFullName(request.fullName().trim());
+        client.setPasswordHash(passwordEncoder.encode(request.password()));
+        clientRepository.save(client);
+
+        UserPrincipal principal =
+                new UserPrincipal(
+                        client.getId(),
+                        client.getPhone(),
+                        client.getFullName(),
+                        client.getPasswordHash(),
+                        "CLIENT");
+        return toResponse(principal);
+    }
+
+    public AuthResponse loginClient(LoginRequest request) {
+        String phone = normalizePhone(request.phone());
+        Client client =
+                clientRepository
+                        .findByPhone(phone)
+                        .orElseThrow(
+                                () ->
+                                        new ResponseStatusException(
+                                                HttpStatus.UNAUTHORIZED, "Credenciais inválidas"));
+        if (!passwordEncoder.matches(request.password(), client.getPasswordHash())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciais inválidas");
+        }
+        UserPrincipal principal =
+                new UserPrincipal(
+                        client.getId(),
+                        client.getPhone(),
+                        client.getFullName(),
+                        client.getPasswordHash(),
+                        "CLIENT");
+        return toResponse(principal);
+    }
+
+    public AuthResponse loginBarber(LoginRequest request) {
+        String phone = normalizePhone(request.phone());
+        Barber barber =
+                barberRepository
+                        .findByPhone(phone)
+                        .orElseThrow(
+                                () ->
+                                        new ResponseStatusException(
+                                                HttpStatus.UNAUTHORIZED, "Credenciais inválidas"));
+        if (!barber.isActive()
+                || !passwordEncoder.matches(request.password(), barber.getPasswordHash())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciais inválidas");
+        }
+        UserPrincipal principal =
+                new UserPrincipal(
+                        barber.getId(),
+                        barber.getPhone(),
+                        barber.getName(),
+                        barber.getPasswordHash(),
+                        "BARBER");
+        return toResponse(principal);
+    }
+
+    private AuthResponse toResponse(UserPrincipal principal) {
+        return new AuthResponse(
+                jwtService.generateToken(principal),
+                principal.getRole(),
+                principal.getId(),
+                principal.getFullName(),
+                principal.getUsername());
+    }
+
+    static String normalizePhone(String phone) {
+        return phone.replaceAll("\\D", "");
+    }
+}

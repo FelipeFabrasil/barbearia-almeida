@@ -1,0 +1,25 @@
+package com.barbeariaalmeida.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public final class AuthDtos {
+
+    private AuthDtos() {}
+
+    public record RegisterRequest(
+            @NotBlank @Size(min = 8, max = 20) String phone,
+            @NotBlank @Size(min = 3, max = 120) String fullName,
+            @NotBlank @Size(min = 6, max = 72) String password) {}
+
+    public record LoginRequest(
+            @NotBlank String phone,
+            @NotBlank String password) {}
+
+    public record AuthResponse(
+            String token,
+            String role,
+            Long userId,
+            String fullName,
+            String phone) {}
+}
