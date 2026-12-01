@@ -81,7 +81,8 @@ npm run dev
 
 App em `http://localhost:5173` (proxy `/api` → `http://localhost:8080`).
 
-Fluxo: landing pública (link compartilhável) → cadastro/login → escolher a agenda do barbeiro (`/agendar` ou `/agendar/:barberId`) → serviço/data → horário → confirmação. Cada agenda é isolada (slots/bloqueios/expediente só daquele barbeiro).  
+Fluxo cliente (UI estilo app dark/gold): landing → cadastro/login → `/agendar` (logo + seletores barbeiro / serviço / data e hora + CTA Agendar) com bottom nav **Agendar | Histórico | Feed | Perfil**.  
+Rotas: `/agendar`, `/agendar/:barberId`, `/historico`, `/feed`, `/perfil`.  
 Área do barbeiro: `/barbeiro/login` → `/barbeiro/agenda` (só a agenda do barbeiro autenticado: Minha agenda, Meu expediente, Meus bloqueios).
 
 ## Observações

@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
+import { BrandHero } from '../components/BrandHero'
+import { IconLock, IconPhone, IconUser } from '../components/Icons'
 
 export function Register() {
   const navigate = useNavigate()
@@ -28,54 +30,52 @@ export function Register() {
   }
 
   return (
-    <section className="stack">
-      <div>
-        <h1 className="section-title">Criar conta</h1>
-        <p className="section-lead">
-          Cadastre-se com telefone, nome completo e senha para agendar.
-        </p>
-      </div>
-      <form className="panel form-grid" onSubmit={onSubmit}>
-        <label>
-          Nome completo
-          <input
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            required
-            minLength={3}
-            placeholder="Seu nome"
-          />
-        </label>
-        <label>
-          Telefone
-          <input
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            required
-            minLength={8}
-            inputMode="tel"
-            placeholder="11999990000"
-          />
-        </label>
-        <label>
-          Senha
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            minLength={6}
-            placeholder="Mínimo 6 caracteres"
-          />
-        </label>
-        {error ? <p className="error">{error}</p> : null}
-        <button className="btn btn-primary" type="submit" disabled={loading}>
-          {loading ? 'Cadastrando…' : 'Cadastrar e agendar'}
-        </button>
-        <p className="muted">
+    <section className="auth-screen">
+      <BrandHero />
+      <div className="auth-body">
+        <h1 className="auth-title underlined">Crie sua conta</h1>
+        <form className="auth-form" onSubmit={onSubmit}>
+          <label className="field-with-icon">
+            <IconUser />
+            <input
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              required
+              minLength={3}
+              placeholder="Nome completo"
+            />
+          </label>
+          <label className="field-with-icon">
+            <IconPhone />
+            <input
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              required
+              minLength={8}
+              inputMode="tel"
+              placeholder="Telefone"
+            />
+          </label>
+          <label className="field-with-icon">
+            <IconLock />
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              minLength={6}
+              placeholder="Senha (mín. 6)"
+            />
+          </label>
+          {error ? <p className="error">{error}</p> : null}
+          <button className="btn btn-primary full" type="submit" disabled={loading}>
+            {loading ? 'Cadastrando…' : 'Cadastrar'}
+          </button>
+        </form>
+        <p className="auth-footer">
           Já tem conta? <Link to="/login">Entrar</Link>
         </p>
-      </form>
+      </div>
     </section>
   )
 }

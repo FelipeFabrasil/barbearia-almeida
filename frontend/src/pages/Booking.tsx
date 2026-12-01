@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import {
   api,
   type Appointment,
@@ -8,19 +8,25 @@ import {
   type Slot,
 } from '../api'
 import { useAuth } from '../auth'
+import { BrandHero } from '../components/BrandHero'
+import { ClientShell } from '../components/ClientShell'
+import {
+  IconCalendar,
+  IconChevron,
+  IconClose,
+  IconInfo,
+  IconScissors,
+  IconUser,
+} from '../components/Icons'
+
+type Picker = 'barber' | 'service' | 'datetime' | null
+type DayPeriod = 'manha' | 'tarde' | 'noite'
 
 function todayIso() {
   const d = new Date()
   const offset = d.getTimezoneOffset()
   const local = new Date(d.getTime() - offset * 60_000)
   return local.toISOString().slice(0, 10)
-}
-
-function formatDateTime(value: string) {
-  return new Intl.DateTimeFormat('pt-BR', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  }).format(new Date(value))
 }
 
 function formatTime(value: string) {
@@ -30,6 +36,14 @@ function formatTime(value: string) {
   }).format(new Date(value))
 }
 
+function formatDateLabel(value: string) {
+  return new Intl.DateTimeFormat('pt-BR', {
+    weekday: 'short',
+    day: '2-digit',
+    month: 'short',
+  }).format(new Date(`${value}T12:00:00`))
+}
+
 function formatMoney(value: number) {
   return new Intl.NumberFormat('pt-BR', {
     style: 'currency',
@@ -37,21 +51,35 @@ function formatMoney(value: number) {
   }).format(value)
 }
 
-function groupByBarber(appointments: Appointment[]) {
-  const groups = new Map<number, { barberName: string; items: Appointment[] }>()
-  for (const item of appointments) {
-    const existing = groups.get(item.barberId)
-    if (existing) {
-      existing.items.push(item)
-    } else {
-      groups.set(item.barberId, { barberName: item.barberName, items: [item] })
-    }
-  }
-  return [...groups.entries()].map(([barberId, group]) => ({
-    barberId,
-    barberName: group.barberName,
-    items: group.items,
-  }))
+function formatDateTime(value: string) {
+  return new Intl.DateTimeFormat('pt-BR', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+  }).format(new Date(value))
+}
+
+function monthLabel(year: number, month: number) {
+  const label = new Intl.DateTimeFormat('pt-BR', {
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(year, month, 1))
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
+function daysInMonth(year: number, month: number) {
+  return new Date(year, month + 1, 0).getDate()
+}
+
+function startWeekday(year: number, month: number) {
+  const day = new Date(year, month, 1).getDay()
+  return day === 0 ? 6 : day - 1
+}
+
+function slotPeriod(startsAt: string): DayPeriod {
+  const hour = new Date(startsAt).getHours()
+  if (hour < 12) return 'manha'
+  if (hour < 18) return 'tarde'
+  return 'noite'
 }
 
 export function Booking() {
@@ -61,20 +89,24 @@ export function Booking() {
   const routeBarberId = barberIdParam ? Number(barberIdParam) : null
   const hasBarberRoute = routeBarberId != null && Number.isFinite(routeBarberId)
 
-  const [step, setStep] = useState(hasBarberRoute ? 2 : 1)
   const [barbers, setBarbers] = useState<Barber[]>([])
   const [services, setServices] = useState<ServiceOffering[]>([])
   const [slots, setSlots] = useState<Slot[]>([])
-  const [mine, setMine] = useState<Appointment[]>([])
   const [barberId, setBarberId] = useState<number | null>(
     hasBarberRoute ? routeBarberId : null,
   )
   const [serviceId, setServiceId] = useState<number | null>(null)
   const [date, setDate] = useState(todayIso())
   const [startsAt, setStartsAt] = useState<string | null>(null)
+  const [picker, setPicker] = useState<Picker>(null)
+  const [period, setPeriod] = useState<DayPeriod>('manha')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [confirmed, setConfirmed] = useState<Appointment | null>(null)
+  const [viewMonth, setViewMonth] = useState(() => {
+    const now = new Date()
+    return { year: now.getFullYear(), month: now.getMonth() }
+  })
 
   const selectedBarber = useMemo(
     () => barbers.find((b) => b.id === barberId) ?? null,
@@ -84,24 +116,33 @@ export function Booking() {
     () => services.find((s) => s.id === serviceId) ?? null,
     [services, serviceId],
   )
-  const activeBarberId = selectedBarber?.id ?? (hasBarberRoute ? routeBarberId : null)
-  const inBarberAgenda = activeBarberId != null
 
-  const mineForAgenda = useMemo(() => {
-    if (!activeBarberId) return mine
-    return mine.filter((item) => item.barberId === activeBarberId)
-  }, [mine, activeBarberId])
+  const filteredSlots = useMemo(
+    () => slots.filter((slot) => slotPeriod(slot.startsAt) === period),
+    [slots, period],
+  )
 
-  const mineGrouped = useMemo(() => groupByBarber(mine), [mine])
+  const calendarCells = useMemo(() => {
+    const total = daysInMonth(viewMonth.year, viewMonth.month)
+    const offset = startWeekday(viewMonth.year, viewMonth.month)
+    const cells: Array<{ key: string; iso: string | null; day: number | null }> = []
+    for (let i = 0; i < offset; i += 1) {
+      cells.push({ key: `pad-${i}`, iso: null, day: null })
+    }
+    for (let day = 1; day <= total; day += 1) {
+      const iso = `${viewMonth.year}-${String(viewMonth.month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+      cells.push({ key: iso, iso, day })
+    }
+    return cells
+  }, [viewMonth])
 
   useEffect(() => {
     if (!auth || auth.role !== 'CLIENT') return
     setLoading(true)
-    Promise.all([api.listBarbers(), api.listServices(), api.myAppointments(auth.token)])
-      .then(([b, s, a]) => {
+    Promise.all([api.listBarbers(), api.listServices()])
+      .then(([b, s]) => {
         setBarbers(b)
         setServices(s)
-        setMine(a)
       })
       .catch((err: unknown) => {
         setError(err instanceof Error ? err.message : 'Erro ao carregar dados')
@@ -110,17 +151,8 @@ export function Booking() {
   }, [auth])
 
   useEffect(() => {
-    if (!hasBarberRoute) {
-      setBarberId(null)
-      setStep(1)
-      setStartsAt(null)
-      setConfirmed(null)
-      return
-    }
+    if (!hasBarberRoute) return
     setBarberId(routeBarberId)
-    setStep((prev) => (prev === 1 ? 2 : prev))
-    setStartsAt(null)
-    setConfirmed(null)
   }, [hasBarberRoute, routeBarberId])
 
   useEffect(() => {
@@ -133,12 +165,20 @@ export function Booking() {
   }, [hasBarberRoute, routeBarberId, barbers, navigate])
 
   useEffect(() => {
-    if (!barberId || !serviceId || !date) return
+    if (!barberId || !serviceId || !date) {
+      setSlots([])
+      return
+    }
     setLoading(true)
     setError(null)
     api
       .listSlots(barberId, serviceId, date)
-      .then(setSlots)
+      .then((next) => {
+        setSlots(next)
+        setStartsAt((prev) =>
+          prev && next.some((slot) => slot.startsAt === prev) ? prev : null,
+        )
+      })
       .catch((err: unknown) => {
         setSlots([])
         setError(err instanceof Error ? err.message : 'Erro ao buscar horários')
@@ -150,7 +190,11 @@ export function Booking() {
   if (auth.role !== 'CLIENT') return <Navigate to="/barbeiro/agenda" replace />
 
   const token = auth.token
-  const clientName = auth.fullName
+  const canBook = Boolean(barberId && serviceId && startsAt)
+  const dateTimeLabel =
+    startsAt && date
+      ? `${formatDateLabel(date)} · ${formatTime(startsAt)}`
+      : null
 
   async function confirm() {
     if (!barberId || !serviceId || !startsAt) return
@@ -163,8 +207,8 @@ export function Booking() {
         startsAt,
       })
       setConfirmed(appointment)
-      setMine((prev) => [...prev, appointment])
-      setStep(4)
+      setStartsAt(null)
+      setServiceId(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível confirmar')
     } finally {
@@ -172,264 +216,282 @@ export function Booking() {
     }
   }
 
-  async function cancel(id: number) {
-    setError(null)
-    try {
-      await api.cancelAppointment(token, id)
-      setMine((prev) => prev.filter((item) => item.id !== id))
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Falha ao cancelar')
-    }
+  function shiftMonth(delta: number) {
+    setViewMonth((prev) => {
+      const next = new Date(prev.year, prev.month + delta, 1)
+      return { year: next.getFullYear(), month: next.getMonth() }
+    })
   }
-
-  function openBarberAgenda(id: number) {
-    setBarberId(id)
-    setServiceId(null)
-    setStartsAt(null)
-    setConfirmed(null)
-    setStep(2)
-    navigate(`/agendar/${id}`)
-  }
-
-  const agendaName = selectedBarber?.name ?? '…'
 
   return (
-    <section className="stack">
-      <div>
-        <h1 className="section-title">
-          {inBarberAgenda ? `Agenda de ${agendaName}` : 'Agendas'}
-        </h1>
-        <p className="section-lead">
-          {inBarberAgenda
-            ? `Olá, ${clientName}. Você está na agenda de ${agendaName} — horários só deste barbeiro.`
-            : `Olá, ${clientName}. Cada barbeiro tem a própria agenda. Escolha uma para ver horários.`}
-        </p>
-      </div>
+    <ClientShell>
+      <section className="book-screen">
+        <BrandHero />
 
-      {inBarberAgenda ? (
-        <div className="agenda-banner">
-          <div>
-            <span className="agenda-kicker">Agenda exclusiva</span>
-            <strong>{agendaName}</strong>
-          </div>
-          <Link className="btn btn-ghost" to="/agendar">
-            Trocar barbeiro
-          </Link>
+        <div className="book-copy">
+          <h1 className="book-title">
+            Agende <em>seu horário</em>
+          </h1>
+          <p>Escolha o barbeiro, o serviço e o horário que preferir.</p>
         </div>
-      ) : null}
 
-      {inBarberAgenda ? (
-        <div className="steps">
-          <span className={step === 2 ? 'on' : ''}>1. Serviço e data</span>
-          <span className={step === 3 ? 'on' : ''}>2. Horário</span>
-          <span className={step === 4 ? 'on' : ''}>3. Confirmação</span>
+        <div className="selector-stack">
+          <button
+            type="button"
+            className="selector-row"
+            onClick={() => setPicker('barber')}
+          >
+            <IconUser className="selector-icon" />
+            <span>{selectedBarber?.name ?? 'Selecionar barbeiro'}</span>
+            <IconChevron className="selector-chevron" />
+          </button>
+
+          <button
+            type="button"
+            className="selector-row"
+            onClick={() => setPicker('service')}
+          >
+            <IconScissors className="selector-icon" />
+            <span>
+              {selectedService
+                ? `${selectedService.name} · ${formatMoney(selectedService.price)}`
+                : 'Selecionar serviço'}
+            </span>
+            <IconChevron className="selector-chevron" />
+          </button>
+
+          <button
+            type="button"
+            className="selector-row"
+            onClick={() => {
+              if (!barberId || !serviceId) {
+                setError('Escolha barbeiro e serviço antes da data.')
+                return
+              }
+              setError(null)
+              setPicker('datetime')
+            }}
+          >
+            <IconCalendar className="selector-icon" />
+            <span>{dateTimeLabel ?? 'Selecionar data e hora'}</span>
+            <IconChevron className="selector-chevron" />
+          </button>
         </div>
-      ) : null}
 
-      {!inBarberAgenda ? (
-        <div className="panel stack">
-          <p className="muted" style={{ marginTop: 0 }}>
-            As agendas não se misturam: ao abrir uma, você só vê slots daquele barbeiro.
-          </p>
-          {loading && barbers.length === 0 ? (
-            <p className="muted">Carregando agendas…</p>
-          ) : (
-            <div className="choice-grid">
+        {error ? <p className="error book-error">{error}</p> : null}
+
+        <button
+          type="button"
+          className="btn btn-cta"
+          disabled={!canBook || loading}
+          onClick={confirm}
+        >
+          {loading ? 'Agendando…' : 'Agendar'}
+        </button>
+      </section>
+
+      {picker === 'barber' ? (
+        <div className="sheet" role="dialog" aria-modal="true" aria-label="Barbeiro">
+          <div className="sheet-panel">
+            <header className="sheet-head">
+              <h2>Selecionar barbeiro</h2>
+              <button type="button" className="icon-btn" onClick={() => setPicker(null)}>
+                <IconClose />
+              </button>
+            </header>
+            <div className="sheet-list">
               {barbers.map((barber) => (
                 <button
                   key={barber.id}
                   type="button"
-                  className="choice"
-                  onClick={() => openBarberAgenda(barber.id)}
+                  className={`sheet-option ${barberId === barber.id ? 'active' : ''}`}
+                  onClick={() => {
+                    setBarberId(barber.id)
+                    setStartsAt(null)
+                    setConfirmed(null)
+                    setPicker(null)
+                    navigate(`/agendar/${barber.id}`, { replace: true })
+                  }}
                 >
-                  <strong>Agenda de {barber.name}</strong>
-                  <span>Ver horários e marcar só com este barbeiro</span>
+                  {barber.name}
                 </button>
               ))}
             </div>
-          )}
+          </div>
         </div>
       ) : null}
 
-      {inBarberAgenda && selectedBarber && step === 2 ? (
-        <div className="panel stack">
-          <div className="choice-grid">
-            {services.map((service) => (
-              <button
-                key={service.id}
-                type="button"
-                className={`choice ${serviceId === service.id ? 'active' : ''}`}
-                onClick={() => {
-                  setServiceId(service.id)
-                  setStartsAt(null)
-                }}
-              >
-                <strong>{service.name}</strong>
-                <span>
-                  {service.durationMinutes} min · {formatMoney(service.price)}
-                </span>
+      {picker === 'service' ? (
+        <div className="sheet" role="dialog" aria-modal="true" aria-label="Serviço">
+          <div className="sheet-panel">
+            <header className="sheet-head">
+              <h2>Selecionar serviço</h2>
+              <button type="button" className="icon-btn" onClick={() => setPicker(null)}>
+                <IconClose />
               </button>
-            ))}
-          </div>
-          <label>
-            Data
-            <input
-              type="date"
-              value={date}
-              min={todayIso()}
-              onChange={(e) => {
-                setDate(e.target.value)
-                setStartsAt(null)
-              }}
-            />
-          </label>
-          <div className="cta-row">
-            <Link className="btn btn-ghost" to="/agendar">
-              Outra agenda
-            </Link>
-            <button
-              className="btn btn-primary"
-              type="button"
-              disabled={!serviceId}
-              onClick={() => setStep(3)}
-            >
-              Ver horários de {selectedBarber.name}
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {inBarberAgenda && selectedBarber && step === 3 ? (
-        <div className="panel stack">
-          <p className="muted">
-            Agenda de {selectedBarber.name} · {selectedService?.name} · {date}
-          </p>
-          {loading ? <p className="muted">Carregando horários…</p> : null}
-          {!loading && slots.length === 0 ? (
-            <p className="muted">Nenhum horário disponível neste dia nesta agenda.</p>
-          ) : null}
-          <div className="slot-grid">
-            {slots.map((slot) => (
-              <button
-                key={slot.startsAt}
-                type="button"
-                className={`slot ${startsAt === slot.startsAt ? 'active' : ''}`}
-                onClick={() => setStartsAt(slot.startsAt)}
-              >
-                {formatTime(slot.startsAt)}
-              </button>
-            ))}
-          </div>
-          <div className="cta-row">
-            <button className="btn btn-ghost" type="button" onClick={() => setStep(2)}>
-              Voltar
-            </button>
-            <button
-              className="btn btn-primary"
-              type="button"
-              disabled={!startsAt || loading}
-              onClick={confirm}
-            >
-              Confirmar na agenda de {selectedBarber.name}
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {inBarberAgenda && selectedBarber && step === 4 && confirmed ? (
-        <div className="panel stack">
-          <p className="success">Agendamento confirmado nesta agenda.</p>
-          <p>
-            {confirmed.serviceName} com {confirmed.barberName}
-            <br />
-            <strong>{formatDateTime(confirmed.startsAt)}</strong>
-          </p>
-          <div className="cta-row">
-            <Link className="btn btn-primary" to="/">
-              Voltar ao início
-            </Link>
-            <button
-              className="btn btn-ghost"
-              type="button"
-              onClick={() => {
-                setConfirmed(null)
-                setStartsAt(null)
-                setStep(2)
-              }}
-            >
-              Novo horário nesta agenda
-            </button>
-            <Link className="btn btn-ghost" to="/agendar">
-              Outra agenda
-            </Link>
-          </div>
-        </div>
-      ) : null}
-
-      {error ? <p className="error">{error}</p> : null}
-
-      <div className="panel">
-        <h2 className="section-title" style={{ fontSize: '1.35rem' }}>
-          {inBarberAgenda
-            ? `Meus horários com ${agendaName}`
-            : 'Meus horários por agenda'}
-        </h2>
-        {inBarberAgenda ? (
-          mineForAgenda.length === 0 ? (
-            <p className="muted">Nenhum agendamento ativo nesta agenda.</p>
-          ) : (
-            <div className="list">
-              {mineForAgenda.map((item) => (
-                <div className="list-item" key={item.id}>
-                  <div>
-                    <strong>{item.serviceName}</strong>
-                    <div className="muted">{formatDateTime(item.startsAt)}</div>
-                  </div>
-                  <button
-                    className="btn btn-danger"
-                    type="button"
-                    onClick={() => cancel(item.id)}
-                  >
-                    Cancelar
-                  </button>
-                </div>
+            </header>
+            <div className="sheet-list">
+              {services.map((service) => (
+                <button
+                  key={service.id}
+                  type="button"
+                  className={`sheet-option ${serviceId === service.id ? 'active' : ''}`}
+                  onClick={() => {
+                    setServiceId(service.id)
+                    setStartsAt(null)
+                    setConfirmed(null)
+                    setPicker(null)
+                  }}
+                >
+                  <strong>{service.name}</strong>
+                  <span>
+                    {service.durationMinutes} min · {formatMoney(service.price)}
+                  </span>
+                </button>
               ))}
             </div>
-          )
-        ) : mineGrouped.length === 0 ? (
-          <p className="muted">Nenhum agendamento ativo.</p>
-        ) : (
-          <div className="stack">
-            {mineGrouped.map((group) => (
-              <div className="agenda-group" key={group.barberId}>
-                <div className="agenda-group-head">
-                  <strong>Agenda de {group.barberName}</strong>
-                  <Link className="btn btn-ghost" to={`/agendar/${group.barberId}`}>
-                    Abrir agenda
-                  </Link>
-                </div>
-                <div className="list">
-                  {group.items.map((item) => (
-                    <div className="list-item" key={item.id}>
-                      <div>
-                        <strong>{item.serviceName}</strong>
-                        <div className="muted">{formatDateTime(item.startsAt)}</div>
-                      </div>
-                      <button
-                        className="btn btn-danger"
-                        type="button"
-                        onClick={() => cancel(item.id)}
-                      >
-                        Cancelar
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
           </div>
-        )}
-      </div>
-    </section>
+        </div>
+      ) : null}
+
+      {picker === 'datetime' ? (
+        <div className="sheet" role="dialog" aria-modal="true" aria-label="Data e hora">
+          <div className="sheet-panel sheet-wide">
+            <header className="sheet-head">
+              <h2>Data do agendamento</h2>
+              <button type="button" className="icon-btn" onClick={() => setPicker(null)}>
+                <IconClose />
+              </button>
+            </header>
+
+            <div className="cal-nav">
+              <button type="button" className="icon-btn gold" onClick={() => shiftMonth(-1)}>
+                ‹
+              </button>
+              <strong>{monthLabel(viewMonth.year, viewMonth.month)}</strong>
+              <button type="button" className="icon-btn gold" onClick={() => shiftMonth(1)}>
+                ›
+              </button>
+            </div>
+
+            <div className="cal-weekdays">
+              {['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((label) => (
+                <span key={label}>{label}</span>
+              ))}
+            </div>
+            <div className="cal-grid">
+              {calendarCells.map((cell) =>
+                cell.iso ? (
+                  <button
+                    key={cell.key}
+                    type="button"
+                    className={`cal-day ${date === cell.iso ? 'active' : ''}`}
+                    disabled={cell.iso < todayIso()}
+                    onClick={() => {
+                      setDate(cell.iso!)
+                      setStartsAt(null)
+                    }}
+                  >
+                    {cell.day}
+                  </button>
+                ) : (
+                  <span key={cell.key} />
+                ),
+              )}
+            </div>
+
+            <div className="info-callout">
+              <IconInfo />
+              <p>Os agendamentos devem ser realizados com pelo menos 30 minutos de antecedência.</p>
+            </div>
+
+            <h3 className="sheet-subtitle">Escolha o melhor horário</h3>
+            <div className="period-row">
+              {(
+                [
+                  ['manha', 'Manhã'],
+                  ['tarde', 'Tarde'],
+                  ['noite', 'Noite'],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`period-btn ${period === value ? 'active' : ''}`}
+                  onClick={() => setPeriod(value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {loading ? <p className="muted center">Carregando horários…</p> : null}
+            {!loading && filteredSlots.length === 0 ? (
+              <p className="muted center">Nenhum horário neste período.</p>
+            ) : null}
+
+            <div className="slot-grid">
+              {filteredSlots.map((slot) => (
+                <button
+                  key={slot.startsAt}
+                  type="button"
+                  className={`slot ${startsAt === slot.startsAt ? 'active' : ''}`}
+                  onClick={() => setStartsAt(slot.startsAt)}
+                >
+                  {formatTime(slot.startsAt)}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              className="btn btn-primary full"
+              disabled={!startsAt}
+              onClick={() => setPicker(null)}
+            >
+              Selecionar
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {confirmed ? (
+        <div className="sheet" role="dialog" aria-modal="true" aria-label="Confirmado">
+          <div className="sheet-panel success-panel">
+            <header className="sheet-head">
+              <h2>Agendamento confirmado</h2>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setConfirmed(null)}
+              >
+                <IconClose />
+              </button>
+            </header>
+            <p>
+              {confirmed.serviceName} com {confirmed.barberName}
+              <br />
+              <strong>{formatDateTime(confirmed.startsAt)}</strong>
+            </p>
+            <div className="cta-row">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => navigate('/historico')}
+              >
+                Ver histórico
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setConfirmed(null)}
+              >
+                Fechar
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </ClientShell>
   )
 }
