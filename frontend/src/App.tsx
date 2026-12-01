@@ -22,6 +22,7 @@ function BarberShell({ children }: { children: ReactNode }) {
     <div className="app-shell">
       <header className="topbar">
         <Link to="/" className="brand-mark">
+          <img src="/logo-almeida.webp" alt="" width={36} height={36} />
           Barbearia <span>Almeida</span>
         </Link>
         <nav className="nav-links">

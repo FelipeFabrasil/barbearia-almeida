@@ -150,8 +150,17 @@ select {
 .brand-logo {
   position: relative;
   z-index: 1;
+  width: 196px;
+  height: 196px;
+  object-fit: contain;
+  border-radius: 50%;
   filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.55));
   animation: logoIn 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.brand-hero.compact .brand-logo {
+  width: 148px;
+  height: 148px;
 }
 
 .book-screen,
@@ -757,10 +766,21 @@ select {
 }
 
 .brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
   font-family: var(--font-display);
   letter-spacing: 0.06em;
   font-size: 1.35rem;
   text-transform: uppercase;
+}
+
+.brand-mark img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .brand-mark span {
