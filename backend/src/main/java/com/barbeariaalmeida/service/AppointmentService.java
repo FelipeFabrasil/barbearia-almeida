@@ -1,6 +1,7 @@
 package com.barbeariaalmeida.service;
 
 import com.barbeariaalmeida.config.BusinessProperties;
+import com.barbeariaalmeida.dto.BookingDtos.AgendaResponse;
 import com.barbeariaalmeida.dto.BookingDtos.AppointmentResponse;
 import com.barbeariaalmeida.dto.BookingDtos.CreateAppointmentRequest;
 import com.barbeariaalmeida.entity.Appointment;
@@ -124,16 +125,30 @@ public class AppointmentService {
     }
 
     @Transactional(readOnly = true)
-    public List<AppointmentResponse> listBarberAgenda(
-            Long barberId, LocalDate from, LocalDate to) {
+    public AgendaResponse getBarberAgenda(Long barberId, LocalDate from, LocalDate to) {
+        Barber barber =
+                barberRepository
+                        .findById(barberId)
+                        .orElseThrow(
+                                () ->
+                                        new ResponseStatusException(
+                                                HttpStatus.NOT_FOUND, "Barbeiro não encontrado"));
         LocalDateTime start = from.atStartOfDay();
         LocalDateTime end = to.plusDays(1).atStartOfDay();
-        return appointmentRepository
-                .findByBarberIdAndStatusAndStartsAtBetweenOrderByStartsAtAsc(
-                        barberId, AppointmentStatus.SCHEDULED, start, end)
-                .stream()
-                .map(this::toResponse)
-                .toList();
+        List<AppointmentResponse> appointments =
+                appointmentRepository
+                        .findByBarberIdAndStatusAndStartsAtBetweenOrderByStartsAtAsc(
+                                barber.getId(), AppointmentStatus.SCHEDULED, start, end)
+                        .stream()
+                        .map(this::toResponse)
+                        .toList();
+        return new AgendaResponse(barber.getId(), barber.getName(), appointments);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AppointmentResponse> listBarberAgenda(
+            Long barberId, LocalDate from, LocalDate to) {
+        return getBarberAgenda(barberId, from, to).appointments();
     }
 
     private void validateAvailability(Long barberId, LocalDateTime startsAt, LocalDateTime endsAt) {

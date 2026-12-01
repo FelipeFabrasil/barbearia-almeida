@@ -12,8 +12,8 @@ export function Landing() {
         <em>Almeida</em>
       </h1>
       <p>
-        Corte certo, no horário certo. Escolha o barbeiro, reserve seu slot e
-        confirme em poucos toques.
+        Corte certo, no horário certo. Cada barbeiro tem a própria agenda — escolha
+        a dele, reserve o slot e confirme.
       </p>
       <div className="cta-row">
         <Link className="btn btn-primary" to={bookingPath}>

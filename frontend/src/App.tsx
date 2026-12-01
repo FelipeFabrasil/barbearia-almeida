@@ -42,6 +42,7 @@ export default function App() {
         <Route path="/cadastro" element={<Register />} />
         <Route path="/login" element={<Login />} />
         <Route path="/agendar" element={<Booking />} />
+        <Route path="/agendar/:barberId" element={<Booking />} />
         <Route path="/barbeiro/login" element={<BarberLogin />} />
         <Route path="/barbeiro/agenda" element={<BarberAgenda />} />
         <Route path="*" element={<Navigate to="/" replace />} />

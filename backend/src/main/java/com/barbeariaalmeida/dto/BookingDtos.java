@@ -33,5 +33,6 @@ public final class BookingDtos {
             String clientName,
             String clientPhone) {}
 
-    public record AgendaResponse(List<AppointmentResponse> appointments) {}
+    public record AgendaResponse(
+            Long barberId, String barberName, List<AppointmentResponse> appointments) {}
 }

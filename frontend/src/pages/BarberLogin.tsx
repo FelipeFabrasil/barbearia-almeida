@@ -30,7 +30,9 @@ export function BarberLogin() {
     <section className="stack">
       <div>
         <h1 className="section-title">Área do barbeiro</h1>
-        <p className="section-lead">Entre para ver a agenda do dia e da semana.</p>
+        <p className="section-lead">
+          Entre para ver só a sua agenda — horários, expediente e bloqueios.
+        </p>
       </div>
       <form className="panel form-grid" onSubmit={onSubmit}>
         <label>
@@ -57,7 +59,9 @@ export function BarberLogin() {
         <button className="btn btn-primary" type="submit" disabled={loading}>
           {loading ? 'Entrando…' : 'Entrar na agenda'}
         </button>
-        <p className="muted">Seed MVP: 11999990001 / barbeiro123</p>
+        <p className="muted">
+          Seed MVP — Almeida: 11999990001 · Ricardo: 11999990002 / barbeiro123
+        </p>
       </form>
     </section>
   )
