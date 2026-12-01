@@ -15,6 +15,12 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     List<Appointment> findByBarberIdAndStatusAndStartsAtBetweenOrderByStartsAtAsc(
             Long barberId, AppointmentStatus status, LocalDateTime from, LocalDateTime to);
 
+    List<Appointment> findByBarberIdAndStatusInAndStartsAtBetweenOrderByStartsAtAsc(
+            Long barberId,
+            List<AppointmentStatus> statuses,
+            LocalDateTime from,
+            LocalDateTime to);
+
     @Query("""
             select a from Appointment a
             where a.barber.id = :barberId

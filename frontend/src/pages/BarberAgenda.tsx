@@ -205,7 +205,43 @@ export function BarberAgenda() {
     }
   }
 
+  async function markAttended(id: number) {
+    setSaving(true)
+    setError(null)
+    setSuccess(null)
+    try {
+      const updated = await api.completeAppointment(auth!.token, id)
+      setAppointments((prev) =>
+        prev.map((item) => (item.id === id ? updated : item)),
+      )
+      setSuccess('Cliente marcado como atendido.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Falha ao marcar atendimento')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function undoAttended(id: number) {
+    setSaving(true)
+    setError(null)
+    setSuccess(null)
+    try {
+      const updated = await api.reopenAppointment(auth!.token, id)
+      setAppointments((prev) =>
+        prev.map((item) => (item.id === id ? updated : item)),
+      )
+      setSuccess('Atendimento reaberto na agenda.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Falha ao reabrir atendimento')
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const displayName = agendaBarberName ?? auth.fullName
+  const pendingCount = appointments.filter((item) => item.status === 'SCHEDULED').length
+  const doneCount = appointments.filter((item) => item.status === 'COMPLETED').length
 
   return (
     <section className="stack">
@@ -257,23 +293,60 @@ export function BarberAgenda() {
         <div className="panel">
           <p className="muted" style={{ marginTop: 0 }}>
             Seus próximos 7 dias ({range.from} → {range.to}).
+            {!loading && appointments.length > 0
+              ? ` · ${pendingCount} pendente${pendingCount === 1 ? '' : 's'} · ${doneCount} atendido${doneCount === 1 ? '' : 's'}`
+              : null}
+          </p>
+          <p className="muted">
+            Marque cada cliente como atendido depois do horário — assim a agenda vai
+            registrando o que já saiu da cadeira.
           </p>
           {!loading && appointments.length === 0 ? (
             <p className="muted">Nenhum horário marcado neste período.</p>
           ) : null}
           <div className="list">
-            {appointments.map((item) => (
-              <div className="list-item" key={item.id}>
-                <div>
-                  <strong>
-                    {formatDateTime(item.startsAt)} · {item.serviceName}
-                  </strong>
-                  <div className="muted">
-                    {item.clientName} · {item.clientPhone}
+            {appointments.map((item) => {
+              const attended = item.status === 'COMPLETED'
+              return (
+                <div
+                  className={`list-item agenda-appointment ${attended ? 'attended' : ''}`}
+                  key={item.id}
+                >
+                  <div>
+                    <div className="agenda-appointment-head">
+                      <strong>
+                        {formatDateTime(item.startsAt)} · {item.serviceName}
+                      </strong>
+                      <span className={`status-pill ${attended ? 'done' : 'pending'}`}>
+                        {attended ? 'Atendido' : 'Pendente'}
+                      </span>
+                    </div>
+                    <div className="muted">
+                      {item.clientName} · {item.clientPhone}
+                    </div>
                   </div>
+                  {attended ? (
+                    <button
+                      className="btn btn-ghost"
+                      type="button"
+                      disabled={saving}
+                      onClick={() => undoAttended(item.id)}
+                    >
+                      Desfazer
+                    </button>
+                  ) : (
+                    <button
+                      className="btn btn-primary"
+                      type="button"
+                      disabled={saving}
+                      onClick={() => markAttended(item.id)}
+                    >
+                      Atendido
+                    </button>
+                  )}
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </div>
       ) : null}

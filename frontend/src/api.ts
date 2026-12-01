@@ -166,6 +166,18 @@ export const api = {
       {},
       token,
     ),
+  completeAppointment: (token: string, id: number) =>
+    request<Appointment>(
+      `/api/barber/appointments/${id}/complete`,
+      { method: 'POST' },
+      token,
+    ),
+  reopenAppointment: (token: string, id: number) =>
+    request<Appointment>(
+      `/api/barber/appointments/${id}/reopen`,
+      { method: 'POST' },
+      token,
+    ),
   getBarberSchedule: (token: string) =>
     request<{ days: WeeklyHour[] }>('/api/barber/schedule', {}, token),
   updateBarberSchedule: (token: string, days: WeeklyHour[]) =>

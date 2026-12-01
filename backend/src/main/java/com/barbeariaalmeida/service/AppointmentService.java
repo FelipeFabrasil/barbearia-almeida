@@ -124,6 +124,51 @@ public class AppointmentService {
                 .toList();
     }
 
+    @Transactional
+    public AppointmentResponse markCompleted(Long barberId, Long appointmentId) {
+        Appointment appointment =
+                appointmentRepository
+                        .findById(appointmentId)
+                        .orElseThrow(
+                                () ->
+                                        new ResponseStatusException(
+                                                HttpStatus.NOT_FOUND, "Agendamento não encontrado"));
+        if (!appointment.getBarber().getId().equals(barberId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "Agendamento de outro barbeiro");
+        }
+        if (appointment.getStatus() == AppointmentStatus.CANCELLED) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Agendamento cancelado não pode ser atendido");
+        }
+        if (appointment.getStatus() == AppointmentStatus.COMPLETED) {
+            return toResponse(appointment);
+        }
+        appointment.setStatus(AppointmentStatus.COMPLETED);
+        return toResponse(appointment);
+    }
+
+    @Transactional
+    public AppointmentResponse reopenScheduled(Long barberId, Long appointmentId) {
+        Appointment appointment =
+                appointmentRepository
+                        .findById(appointmentId)
+                        .orElseThrow(
+                                () ->
+                                        new ResponseStatusException(
+                                                HttpStatus.NOT_FOUND, "Agendamento não encontrado"));
+        if (!appointment.getBarber().getId().equals(barberId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "Agendamento de outro barbeiro");
+        }
+        if (appointment.getStatus() != AppointmentStatus.COMPLETED) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Só é possível reabrir atendimentos concluídos");
+        }
+        appointment.setStatus(AppointmentStatus.SCHEDULED);
+        return toResponse(appointment);
+    }
+
     @Transactional(readOnly = true)
     public AgendaResponse getBarberAgenda(Long barberId, LocalDate from, LocalDate to) {
         Barber barber =
@@ -137,8 +182,11 @@ public class AppointmentService {
         LocalDateTime end = to.plusDays(1).atStartOfDay();
         List<AppointmentResponse> appointments =
                 appointmentRepository
-                        .findByBarberIdAndStatusAndStartsAtBetweenOrderByStartsAtAsc(
-                                barber.getId(), AppointmentStatus.SCHEDULED, start, end)
+                        .findByBarberIdAndStatusInAndStartsAtBetweenOrderByStartsAtAsc(
+                                barber.getId(),
+                                List.of(AppointmentStatus.SCHEDULED, AppointmentStatus.COMPLETED),
+                                start,
+                                end)
                         .stream()
                         .map(this::toResponse)
                         .toList();
