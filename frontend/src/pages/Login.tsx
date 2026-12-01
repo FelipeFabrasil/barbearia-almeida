@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
+import { BrandHero } from '../components/BrandHero'
+import { IconLock, IconPhone } from '../components/Icons'
 
 export function Login() {
   const navigate = useNavigate()
@@ -27,40 +29,40 @@ export function Login() {
   }
 
   return (
-    <section className="stack">
-      <div>
-        <h1 className="section-title">Entrar</h1>
-        <p className="section-lead">Acesse com telefone e senha para continuar o agendamento.</p>
-      </div>
-      <form className="panel form-grid" onSubmit={onSubmit}>
-        <label>
-          Telefone
-          <input
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            required
-            inputMode="tel"
-            placeholder="11999990000"
-          />
-        </label>
-        <label>
-          Senha
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            placeholder="Sua senha"
-          />
-        </label>
-        {error ? <p className="error">{error}</p> : null}
-        <button className="btn btn-primary" type="submit" disabled={loading}>
-          {loading ? 'Entrando…' : 'Entrar'}
-        </button>
-        <p className="muted">
-          Novo por aqui? <Link to="/cadastro">Criar conta</Link>
+    <section className="auth-screen">
+      <BrandHero />
+      <div className="auth-body">
+        <h1 className="auth-title underlined">Acesse sua conta</h1>
+        <form className="auth-form" onSubmit={onSubmit}>
+          <label className="field-with-icon">
+            <IconPhone />
+            <input
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              required
+              inputMode="tel"
+              placeholder="Telefone"
+            />
+          </label>
+          <label className="field-with-icon">
+            <IconLock />
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              placeholder="Senha"
+            />
+          </label>
+          {error ? <p className="error">{error}</p> : null}
+          <button className="btn btn-primary full" type="submit" disabled={loading}>
+            {loading ? 'Entrando…' : 'Login'}
+          </button>
+        </form>
+        <p className="auth-footer">
+          Não possui uma conta? <Link to="/cadastro">Faça o seu cadastro</Link>
         </p>
-      </form>
+      </div>
     </section>
   )
 }

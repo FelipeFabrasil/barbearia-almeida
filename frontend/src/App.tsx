@@ -4,11 +4,18 @@ import { useAuth } from './auth'
 import { BarberAgenda } from './pages/BarberAgenda'
 import { BarberLogin } from './pages/BarberLogin'
 import { Booking } from './pages/Booking'
+import { Feed } from './pages/Feed'
+import { History } from './pages/History'
 import { Landing } from './pages/Landing'
 import { Login } from './pages/Login'
+import { Profile } from './pages/Profile'
 import { Register } from './pages/Register'
 
-function Shell({ children }: { children: ReactNode }) {
+function PublicShell({ children }: { children: ReactNode }) {
+  return <div className="public-shell">{children}</div>
+}
+
+function BarberShell({ children }: { children: ReactNode }) {
   const { auth, logout } = useAuth()
 
   return (
@@ -18,14 +25,13 @@ function Shell({ children }: { children: ReactNode }) {
           Barbearia <span>Almeida</span>
         </Link>
         <nav className="nav-links">
-          <Link to="/agendar">Agendar</Link>
-          <Link to="/barbeiro/login">Barbeiro</Link>
+          <Link to="/agendar">Cliente</Link>
           {auth ? (
             <button type="button" onClick={logout}>
               Sair
             </button>
           ) : (
-            <Link to="/login">Entrar</Link>
+            <Link to="/barbeiro/login">Entrar</Link>
           )}
         </nav>
       </header>
@@ -36,17 +42,53 @@ function Shell({ children }: { children: ReactNode }) {
 
 export default function App() {
   return (
-    <Shell>
-      <Routes>
-        <Route path="/" element={<Landing />} />
-        <Route path="/cadastro" element={<Register />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/agendar" element={<Booking />} />
-        <Route path="/agendar/:barberId" element={<Booking />} />
-        <Route path="/barbeiro/login" element={<BarberLogin />} />
-        <Route path="/barbeiro/agenda" element={<BarberAgenda />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </Shell>
+    <Routes>
+      <Route
+        path="/"
+        element={
+          <PublicShell>
+            <Landing />
+          </PublicShell>
+        }
+      />
+      <Route
+        path="/cadastro"
+        element={
+          <PublicShell>
+            <Register />
+          </PublicShell>
+        }
+      />
+      <Route
+        path="/login"
+        element={
+          <PublicShell>
+            <Login />
+          </PublicShell>
+        }
+      />
+      <Route path="/agendar" element={<Booking />} />
+      <Route path="/agendar/:barberId" element={<Booking />} />
+      <Route path="/historico" element={<History />} />
+      <Route path="/feed" element={<Feed />} />
+      <Route path="/perfil" element={<Profile />} />
+      <Route
+        path="/barbeiro/login"
+        element={
+          <BarberShell>
+            <BarberLogin />
+          </BarberShell>
+        }
+      />
+      <Route
+        path="/barbeiro/agenda"
+        element={
+          <BarberShell>
+            <BarberAgenda />
+          </BarberShell>
+        }
+      />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   )
 }
