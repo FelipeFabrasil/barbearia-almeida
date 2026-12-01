@@ -1,7 +1,33 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { api, type Appointment } from '../api'
+import {
+  api,
+  type Appointment,
+  type BlockedPeriod,
+  type DayOfWeek,
+  type WeeklyHour,
+} from '../api'
 import { useAuth } from '../auth'
+
+const DAY_ORDER: DayOfWeek[] = [
+  'MONDAY',
+  'TUESDAY',
+  'WEDNESDAY',
+  'THURSDAY',
+  'FRIDAY',
+  'SATURDAY',
+  'SUNDAY',
+]
+
+const DAY_LABELS: Record<DayOfWeek, string> = {
+  MONDAY: 'Segunda',
+  TUESDAY: 'Terça',
+  WEDNESDAY: 'Quarta',
+  THURSDAY: 'Quinta',
+  FRIDAY: 'Sexta',
+  SATURDAY: 'Sábado',
+  SUNDAY: 'Domingo',
+}
 
 function isoDate(date: Date) {
   const offset = date.getTimezoneOffset()
@@ -19,6 +45,43 @@ function formatDateTime(value: string) {
   }).format(new Date(value))
 }
 
+function toTimeInput(value: string | null | undefined) {
+  if (!value) return ''
+  return value.slice(0, 5)
+}
+
+function toLocalDateTime(date: string, time: string) {
+  return `${date}T${time.length === 5 ? `${time}:00` : time}`
+}
+
+function emptyDay(dayOfWeek: DayOfWeek): WeeklyHour {
+  return {
+    dayOfWeek,
+    active: dayOfWeek !== 'SUNDAY',
+    workStart: '08:00',
+    workEnd: '18:00',
+    lunchStart: dayOfWeek === 'SUNDAY' ? null : '12:00',
+    lunchEnd: dayOfWeek === 'SUNDAY' ? null : '13:00',
+  }
+}
+
+function normalizeSchedule(days: WeeklyHour[]): WeeklyHour[] {
+  const byDay = new Map(days.map((day) => [day.dayOfWeek, day]))
+  return DAY_ORDER.map((dayOfWeek) => {
+    const existing = byDay.get(dayOfWeek)
+    if (!existing) return emptyDay(dayOfWeek)
+    return {
+      ...existing,
+      workStart: toTimeInput(existing.workStart),
+      workEnd: toTimeInput(existing.workEnd),
+      lunchStart: existing.lunchStart ? toTimeInput(existing.lunchStart) : null,
+      lunchEnd: existing.lunchEnd ? toTimeInput(existing.lunchEnd) : null,
+    }
+  })
+}
+
+type Tab = 'agenda' | 'schedule' | 'blocks'
+
 export function BarberAgenda() {
   const { auth } = useAuth()
   const range = useMemo(() => {
@@ -27,54 +90,341 @@ export function BarberAgenda() {
     to.setDate(to.getDate() + 6)
     return { from: isoDate(from), to: isoDate(to) }
   }, [])
+  const blockRange = useMemo(() => {
+    const from = new Date()
+    const to = new Date()
+    to.setDate(to.getDate() + 30)
+    return { from: isoDate(from), to: isoDate(to) }
+  }, [])
+
+  const [tab, setTab] = useState<Tab>('agenda')
   const [appointments, setAppointments] = useState<Appointment[]>([])
+  const [schedule, setSchedule] = useState<WeeklyHour[]>([])
+  const [blocks, setBlocks] = useState<BlockedPeriod[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+
+  const [blockDate, setBlockDate] = useState(isoDate(new Date()))
+  const [blockStart, setBlockStart] = useState('14:00')
+  const [blockEnd, setBlockEnd] = useState('15:00')
+  const [blockReason, setBlockReason] = useState('')
 
   useEffect(() => {
     if (!auth || auth.role !== 'BARBER') return
     setLoading(true)
-    api
-      .barberAgenda(auth.token, range.from, range.to)
-      .then((data) => setAppointments(data.appointments))
+    setError(null)
+    Promise.all([
+      api.barberAgenda(auth.token, range.from, range.to),
+      api.getBarberSchedule(auth.token),
+      api.listBarberBlocks(auth.token, blockRange.from, blockRange.to),
+    ])
+      .then(([agenda, scheduleData, blocksData]) => {
+        setAppointments(agenda.appointments)
+        setSchedule(normalizeSchedule(scheduleData.days))
+        setBlocks(blocksData.blocks)
+      })
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : 'Erro ao carregar agenda')
+        setError(err instanceof Error ? err.message : 'Erro ao carregar painel')
       })
       .finally(() => setLoading(false))
-  }, [auth, range.from, range.to])
+  }, [auth, range.from, range.to, blockRange.from, blockRange.to])
 
   if (!auth) return <Navigate to="/barbeiro/login" replace />
   if (auth.role !== 'BARBER') return <Navigate to="/agendar" replace />
 
+  function updateDay(dayOfWeek: DayOfWeek, patch: Partial<WeeklyHour>) {
+    setSchedule((prev) =>
+      prev.map((day) => (day.dayOfWeek === dayOfWeek ? { ...day, ...patch } : day)),
+    )
+  }
+
+  async function saveSchedule() {
+    setSaving(true)
+    setError(null)
+    setSuccess(null)
+    try {
+      const payload = schedule.map((day) => ({
+        ...day,
+        workStart: toTimeInput(day.workStart),
+        workEnd: toTimeInput(day.workEnd),
+        lunchStart: day.lunchStart ? toTimeInput(day.lunchStart) : null,
+        lunchEnd: day.lunchEnd ? toTimeInput(day.lunchEnd) : null,
+      }))
+      const updated = await api.updateBarberSchedule(auth!.token, payload)
+      setSchedule(normalizeSchedule(updated.days))
+      setSuccess('Grade semanal salva.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Falha ao salvar horários')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function createBlock() {
+    setSaving(true)
+    setError(null)
+    setSuccess(null)
+    try {
+      const created = await api.createBarberBlock(auth!.token, {
+        startsAt: toLocalDateTime(blockDate, blockStart),
+        endsAt: toLocalDateTime(blockDate, blockEnd),
+        reason: blockReason.trim() || undefined,
+      })
+      setBlocks((prev) =>
+        [...prev, created].sort(
+          (a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime(),
+        ),
+      )
+      setBlockReason('')
+      setSuccess('Horário bloqueado.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Falha ao bloquear horário')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function removeBlock(id: number) {
+    setSaving(true)
+    setError(null)
+    setSuccess(null)
+    try {
+      await api.deleteBarberBlock(auth!.token, id)
+      setBlocks((prev) => prev.filter((block) => block.id !== id))
+      setSuccess('Bloqueio removido.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Falha ao remover bloqueio')
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
     <section className="stack">
       <div>
-        <h1 className="section-title">Agenda</h1>
+        <h1 className="section-title">Painel do barbeiro</h1>
         <p className="section-lead">
-          Olá, {auth.fullName}. Próximos 7 dias ({range.from} → {range.to}).
+          Olá, {auth.fullName}. Acompanhe a agenda, defina expediente e bloqueie horários.
         </p>
       </div>
-      <div className="panel">
-        {loading ? <p className="muted">Carregando…</p> : null}
-        {error ? <p className="error">{error}</p> : null}
-        {!loading && appointments.length === 0 ? (
-          <p className="muted">Nenhum horário marcado neste período.</p>
-        ) : null}
-        <div className="list">
-          {appointments.map((item) => (
-            <div className="list-item" key={item.id}>
-              <div>
-                <strong>
-                  {formatDateTime(item.startsAt)} · {item.serviceName}
-                </strong>
-                <div className="muted">
-                  {item.clientName} · {item.clientPhone}
+
+      <div className="steps">
+        <button
+          type="button"
+          className={`tab-btn ${tab === 'agenda' ? 'on' : ''}`}
+          onClick={() => setTab('agenda')}
+        >
+          Agenda
+        </button>
+        <button
+          type="button"
+          className={`tab-btn ${tab === 'schedule' ? 'on' : ''}`}
+          onClick={() => setTab('schedule')}
+        >
+          Expediente
+        </button>
+        <button
+          type="button"
+          className={`tab-btn ${tab === 'blocks' ? 'on' : ''}`}
+          onClick={() => setTab('blocks')}
+        >
+          Bloqueios
+        </button>
+      </div>
+
+      {loading ? <p className="muted">Carregando…</p> : null}
+      {error ? <p className="error">{error}</p> : null}
+      {success ? <p className="success">{success}</p> : null}
+
+      {tab === 'agenda' ? (
+        <div className="panel">
+          <p className="muted" style={{ marginTop: 0 }}>
+            Próximos 7 dias ({range.from} → {range.to}).
+          </p>
+          {!loading && appointments.length === 0 ? (
+            <p className="muted">Nenhum horário marcado neste período.</p>
+          ) : null}
+          <div className="list">
+            {appointments.map((item) => (
+              <div className="list-item" key={item.id}>
+                <div>
+                  <strong>
+                    {formatDateTime(item.startsAt)} · {item.serviceName}
+                  </strong>
+                  <div className="muted">
+                    {item.clientName} · {item.clientPhone}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-      </div>
+      ) : null}
+
+      {tab === 'schedule' ? (
+        <div className="panel stack">
+          <p className="muted" style={{ marginTop: 0 }}>
+            Configure início, fim e almoço por dia. Clientes só veem horários dentro desta grade.
+          </p>
+          <div className="schedule-list">
+            {schedule.map((day) => (
+              <div className="schedule-row" key={day.dayOfWeek}>
+                <label className="day-toggle">
+                  <input
+                    type="checkbox"
+                    checked={day.active}
+                    onChange={(e) =>
+                      updateDay(day.dayOfWeek, { active: e.target.checked })
+                    }
+                  />
+                  <strong>{DAY_LABELS[day.dayOfWeek]}</strong>
+                </label>
+                <div className={`schedule-fields ${day.active ? '' : 'disabled'}`}>
+                  <label>
+                    Entrada
+                    <input
+                      type="time"
+                      value={toTimeInput(day.workStart)}
+                      disabled={!day.active}
+                      onChange={(e) =>
+                        updateDay(day.dayOfWeek, { workStart: e.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Saída
+                    <input
+                      type="time"
+                      value={toTimeInput(day.workEnd)}
+                      disabled={!day.active}
+                      onChange={(e) =>
+                        updateDay(day.dayOfWeek, { workEnd: e.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Almoço início
+                    <input
+                      type="time"
+                      value={toTimeInput(day.lunchStart)}
+                      disabled={!day.active}
+                      onChange={(e) =>
+                        updateDay(day.dayOfWeek, {
+                          lunchStart: e.target.value || null,
+                        })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Almoço fim
+                    <input
+                      type="time"
+                      value={toTimeInput(day.lunchEnd)}
+                      disabled={!day.active}
+                      onChange={(e) =>
+                        updateDay(day.dayOfWeek, {
+                          lunchEnd: e.target.value || null,
+                        })
+                      }
+                    />
+                  </label>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="cta-row">
+            <button
+              className="btn btn-primary"
+              type="button"
+              disabled={saving}
+              onClick={saveSchedule}
+            >
+              Salvar expediente
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {tab === 'blocks' ? (
+        <div className="panel stack">
+          <p className="muted" style={{ marginTop: 0 }}>
+            Bloqueie um horário específico (ex.: terça 14:00–15:00). Ele some da agenda do
+            cliente.
+          </p>
+          <div className="form-grid schedule-fields">
+            <label>
+              Data
+              <input
+                type="date"
+                value={blockDate}
+                min={isoDate(new Date())}
+                onChange={(e) => setBlockDate(e.target.value)}
+              />
+            </label>
+            <label>
+              Início
+              <input
+                type="time"
+                value={blockStart}
+                onChange={(e) => setBlockStart(e.target.value)}
+              />
+            </label>
+            <label>
+              Fim
+              <input
+                type="time"
+                value={blockEnd}
+                onChange={(e) => setBlockEnd(e.target.value)}
+              />
+            </label>
+            <label>
+              Motivo (opcional)
+              <input
+                type="text"
+                value={blockReason}
+                placeholder="Ex.: compromisso"
+                onChange={(e) => setBlockReason(e.target.value)}
+              />
+            </label>
+          </div>
+          <div className="cta-row">
+            <button
+              className="btn btn-primary"
+              type="button"
+              disabled={saving}
+              onClick={createBlock}
+            >
+              Bloquear horário
+            </button>
+          </div>
+
+          <div className="list">
+            {blocks.length === 0 ? (
+              <p className="muted">Nenhum bloqueio nos próximos 30 dias.</p>
+            ) : null}
+            {blocks.map((block) => (
+              <div className="list-item" key={block.id}>
+                <div>
+                  <strong>
+                    {formatDateTime(block.startsAt)} → {formatDateTime(block.endsAt)}
+                  </strong>
+                  {block.reason ? <div className="muted">{block.reason}</div> : null}
+                </div>
+                <button
+                  className="btn btn-danger"
+                  type="button"
+                  disabled={saving}
+                  onClick={() => removeBlock(block.id)}
+                >
+                  Desbloquear
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </section>
   )
 }

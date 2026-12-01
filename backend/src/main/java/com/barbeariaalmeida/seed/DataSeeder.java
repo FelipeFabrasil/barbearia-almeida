@@ -4,6 +4,7 @@ import com.barbeariaalmeida.entity.Barber;
 import com.barbeariaalmeida.entity.ServiceOffering;
 import com.barbeariaalmeida.repository.BarberRepository;
 import com.barbeariaalmeida.repository.ServiceOfferingRepository;
+import com.barbeariaalmeida.service.BarberScheduleService;
 import java.math.BigDecimal;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -15,14 +16,17 @@ public class DataSeeder implements CommandLineRunner {
     private final BarberRepository barberRepository;
     private final ServiceOfferingRepository serviceRepository;
     private final PasswordEncoder passwordEncoder;
+    private final BarberScheduleService scheduleService;
 
     public DataSeeder(
             BarberRepository barberRepository,
             ServiceOfferingRepository serviceRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            BarberScheduleService scheduleService) {
         this.barberRepository = barberRepository;
         this.serviceRepository = serviceRepository;
         this.passwordEncoder = passwordEncoder;
+        this.scheduleService = scheduleService;
     }
 
     @Override
@@ -30,6 +34,9 @@ public class DataSeeder implements CommandLineRunner {
         if (barberRepository.count() == 0) {
             seedBarber("Almeida", "11999990001", "barbeiro123");
             seedBarber("Ricardo", "11999990002", "barbeiro123");
+        }
+        for (Barber barber : barberRepository.findAll()) {
+            scheduleService.ensureDefaultSchedule(barber);
         }
         if (serviceRepository.count() == 0) {
             seedService("CORTE", "Corte", 30, "45.00");

@@ -155,7 +155,7 @@ export function Booking() {
                 }}
               >
                 <strong>{barber.name}</strong>
-                <span>Disponível seg–sáb</span>
+                <span>Horários conforme a agenda do barbeiro</span>
               </button>
             ))}
           </div>
