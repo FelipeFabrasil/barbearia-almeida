@@ -163,8 +163,117 @@ function scheduleFor(barberId: number): WeeklyHour[] {
   return all[key]
 }
 
+const DEMO_SEED_FLAG = 'barbearia-almeida-demo-seed-attended-v1'
+
+function isoDayOffset(daysFromToday: number) {
+  const d = new Date()
+  d.setDate(d.getDate() + daysFromToday)
+  const offset = d.getTimezoneOffset()
+  const local = new Date(d.getTime() - offset * 60_000)
+  return local.toISOString().slice(0, 10)
+}
+
+function seedAppointments(): Appointment[] {
+  const day0 = isoDayOffset(0)
+  const day1 = isoDayOffset(1)
+  return [
+    {
+      id: 9001,
+      barberId: 1,
+      barberName: 'Almeida',
+      serviceId: 1,
+      serviceName: 'Corte',
+      startsAt: localIso(day0, 9, 0),
+      endsAt: localIso(day0, 9, 30),
+      status: 'COMPLETED',
+      clientName: 'João Silva',
+      clientPhone: '11988887771',
+    },
+    {
+      id: 9002,
+      barberId: 1,
+      barberName: 'Almeida',
+      serviceId: 3,
+      serviceName: 'Corte + Barba',
+      startsAt: localIso(day0, 10, 0),
+      endsAt: localIso(day0, 11, 0),
+      status: 'SCHEDULED',
+      clientName: 'Carlos Mendes',
+      clientPhone: '11988887772',
+    },
+    {
+      id: 9003,
+      barberId: 1,
+      barberName: 'Almeida',
+      serviceId: 2,
+      serviceName: 'Barba',
+      startsAt: localIso(day0, 14, 0),
+      endsAt: localIso(day0, 14, 30),
+      status: 'SCHEDULED',
+      clientName: 'Pedro Alves',
+      clientPhone: '11988887773',
+    },
+    {
+      id: 9004,
+      barberId: 1,
+      barberName: 'Almeida',
+      serviceId: 1,
+      serviceName: 'Corte',
+      startsAt: localIso(day1, 11, 0),
+      endsAt: localIso(day1, 11, 30),
+      status: 'SCHEDULED',
+      clientName: 'Lucas Souza',
+      clientPhone: '11988887774',
+    },
+    {
+      id: 9005,
+      barberId: 2,
+      barberName: 'Ricardo',
+      serviceId: 1,
+      serviceName: 'Corte',
+      startsAt: localIso(day0, 9, 30),
+      endsAt: localIso(day0, 10, 0),
+      status: 'SCHEDULED',
+      clientName: 'Rafael Costa',
+      clientPhone: '11988887775',
+    },
+    {
+      id: 9006,
+      barberId: 2,
+      barberName: 'Ricardo',
+      serviceId: 3,
+      serviceName: 'Corte + Barba',
+      startsAt: localIso(day0, 15, 0),
+      endsAt: localIso(day0, 16, 0),
+      status: 'COMPLETED',
+      clientName: 'Bruno Lima',
+      clientPhone: '11988887776',
+    },
+  ]
+}
+
 function getAppointments(): Appointment[] {
-  return readJson<Appointment[]>(DEMO_APPOINTMENTS_KEY, [])
+  const existing = readJson<Appointment[]>(DEMO_APPOINTMENTS_KEY, [])
+  try {
+    if (localStorage.getItem(DEMO_SEED_FLAG) === '1') return existing
+  } catch {
+    /* ignore */
+  }
+  const seeded = seedAppointments()
+  const byId = new Map(existing.map((item) => [item.id, item]))
+  for (const item of seeded) {
+    if (!byId.has(item.id)) byId.set(item.id, item)
+  }
+  const merged = [...byId.values()].sort(
+    (a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime(),
+  )
+  writeJson(DEMO_APPOINTMENTS_KEY, merged)
+  try {
+    localStorage.setItem(DEMO_SEED_FLAG, '1')
+  } catch {
+    /* ignore */
+  }
+  return merged
 }
 
 type DemoBlockedPeriod = BlockedPeriod & { barberId: number }
