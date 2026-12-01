@@ -1,3 +1,5 @@
+import { enableDemoMode, handleDemoRequest, isDemoModeEnabled } from './demoData'
+
 const API_BASE = import.meta.env.VITE_API_URL ?? ''
 
 export type AuthResponse = {
@@ -55,11 +57,23 @@ export type BlockedPeriod = {
   reason: string | null
 }
 
+function looksLikeApiUnavailable(response: Response, bodyText: string) {
+  if ([502, 503, 504].includes(response.status)) return true
+  const contentType = response.headers.get('content-type') ?? ''
+  if (!contentType.includes('application/json')) return true
+  if (response.status === 404 && bodyText.trim().startsWith('<')) return true
+  return false
+}
+
 async function request<T>(
   path: string,
   options: RequestInit = {},
   token?: string | null,
 ): Promise<T> {
+  if (isDemoModeEnabled()) {
+    return handleDemoRequest<T>(path, options, token)
+  }
+
   const headers = new Headers(options.headers)
   if (!headers.has('Content-Type') && options.body) {
     headers.set('Content-Type', 'application/json')
@@ -68,21 +82,42 @@ async function request<T>(
     headers.set('Authorization', `Bearer ${token}`)
   }
 
-  const response = await fetch(`${API_BASE}${path}`, { ...options, headers })
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE}${path}`, { ...options, headers })
+  } catch {
+    enableDemoMode()
+    return handleDemoRequest<T>(path, options, token)
+  }
+
+  const raw = await response.text()
+  if (!response.ok && looksLikeApiUnavailable(response, raw)) {
+    enableDemoMode()
+    return handleDemoRequest<T>(path, options, token)
+  }
+
   if (!response.ok) {
     let message = 'Falha na requisição'
     try {
-      const data = (await response.json()) as { message?: string }
+      const data = JSON.parse(raw) as { message?: string }
       if (data.message) message = data.message
     } catch {
       /* ignore */
     }
     throw new Error(message)
   }
-  if (response.status === 204) {
+
+  if (response.status === 204 || raw.length === 0) {
     return undefined as T
   }
-  return (await response.json()) as T
+
+  const contentType = response.headers.get('content-type') ?? ''
+  if (!contentType.includes('application/json')) {
+    enableDemoMode()
+    return handleDemoRequest<T>(path, options, token)
+  }
+
+  return JSON.parse(raw) as T
 }
 
 export const api = {

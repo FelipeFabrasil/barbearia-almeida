@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './auth'
+import { DemoBanner } from './components/DemoBanner'
 import { BarberAgenda } from './pages/BarberAgenda'
 import { BarberLogin } from './pages/BarberLogin'
 import { Booking } from './pages/Booking'
@@ -12,7 +13,12 @@ import { Profile } from './pages/Profile'
 import { Register } from './pages/Register'
 
 function PublicShell({ children }: { children: ReactNode }) {
-  return <div className="public-shell">{children}</div>
+  return (
+    <div className="public-shell">
+      <DemoBanner />
+      {children}
+    </div>
+  )
 }
 
 function BarberShell({ children }: { children: ReactNode }) {
@@ -20,6 +26,7 @@ function BarberShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="app-shell">
+      <DemoBanner />
       <header className="topbar">
         <Link to="/" className="brand-mark">
           <img src="/logo-almeida.webp" alt="" width={36} height={36} />

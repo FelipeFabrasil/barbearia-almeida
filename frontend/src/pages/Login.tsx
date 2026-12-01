@@ -62,6 +62,9 @@ export function Login() {
         <p className="auth-footer">
           Não possui uma conta? <Link to="/cadastro">Faça o seu cadastro</Link>
         </p>
+        <p className="muted demo-hint">
+          Demo sem API — 11999990000 / cliente123 (qualquer cadastro também funciona).
+        </p>
       </div>
     </section>
   )

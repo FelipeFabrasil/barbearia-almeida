@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
+import { DemoBanner } from './DemoBanner'
 import {
   IconCalendarPlus,
   IconFeed,
@@ -10,6 +11,7 @@ import {
 export function ClientShell({ children }: { children: ReactNode }) {
   return (
     <div className="client-shell">
+      <DemoBanner />
       <main className="client-main">{children}</main>
       <nav className="bottom-nav" aria-label="Navegação principal">
         <NavLink
