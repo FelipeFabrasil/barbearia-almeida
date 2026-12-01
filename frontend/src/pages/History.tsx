@@ -84,7 +84,7 @@ export function History() {
               {items.map((item) => (
                 <article className="history-card" key={item.id}>
                   <div className="history-card-head">
-                    <img src="/logo-almeida.svg" alt="" width={42} height={42} />
+                    <img src="/logo-almeida.webp" alt="" width={42} height={42} />
                     <div>
                       <strong>BARBEARIA ALMEIDA</strong>
                       <div className="history-meta">
