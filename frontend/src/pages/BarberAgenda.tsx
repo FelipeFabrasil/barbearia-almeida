@@ -99,6 +99,7 @@ export function BarberAgenda() {
 
   const [tab, setTab] = useState<Tab>('agenda')
   const [appointments, setAppointments] = useState<Appointment[]>([])
+  const [agendaBarberName, setAgendaBarberName] = useState<string | null>(null)
   const [schedule, setSchedule] = useState<WeeklyHour[]>([])
   const [blocks, setBlocks] = useState<BlockedPeriod[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -121,7 +122,10 @@ export function BarberAgenda() {
       api.listBarberBlocks(auth.token, blockRange.from, blockRange.to),
     ])
       .then(([agenda, scheduleData, blocksData]) => {
-        setAppointments(agenda.appointments)
+        setAgendaBarberName(agenda.barberName)
+        setAppointments(
+          agenda.appointments.filter((item) => item.barberId === agenda.barberId),
+        )
         setSchedule(normalizeSchedule(scheduleData.days))
         setBlocks(blocksData.blocks)
       })
@@ -201,13 +205,24 @@ export function BarberAgenda() {
     }
   }
 
+  const displayName = agendaBarberName ?? auth.fullName
+
   return (
     <section className="stack">
       <div>
-        <h1 className="section-title">Painel do barbeiro</h1>
+        <h1 className="section-title">Agenda de {displayName}</h1>
         <p className="section-lead">
-          Olá, {auth.fullName}. Acompanhe a agenda, defina expediente e bloqueie horários.
+          Olá, {auth.fullName}. Esta é só a sua agenda — agendamentos, expediente e
+          bloqueios dos outros barbeiros não aparecem aqui.
         </p>
+      </div>
+
+      <div className="agenda-banner">
+        <div>
+          <span className="agenda-kicker">Painel exclusivo</span>
+          <strong>{displayName}</strong>
+        </div>
+        <span className="muted">Somente seus horários</span>
       </div>
 
       <div className="steps">
@@ -216,21 +231,21 @@ export function BarberAgenda() {
           className={`tab-btn ${tab === 'agenda' ? 'on' : ''}`}
           onClick={() => setTab('agenda')}
         >
-          Agenda
+          Minha agenda
         </button>
         <button
           type="button"
           className={`tab-btn ${tab === 'schedule' ? 'on' : ''}`}
           onClick={() => setTab('schedule')}
         >
-          Expediente
+          Meu expediente
         </button>
         <button
           type="button"
           className={`tab-btn ${tab === 'blocks' ? 'on' : ''}`}
           onClick={() => setTab('blocks')}
         >
-          Bloqueios
+          Meus bloqueios
         </button>
       </div>
 
@@ -241,7 +256,7 @@ export function BarberAgenda() {
       {tab === 'agenda' ? (
         <div className="panel">
           <p className="muted" style={{ marginTop: 0 }}>
-            Próximos 7 dias ({range.from} → {range.to}).
+            Seus próximos 7 dias ({range.from} → {range.to}).
           </p>
           {!loading && appointments.length === 0 ? (
             <p className="muted">Nenhum horário marcado neste período.</p>
@@ -266,7 +281,8 @@ export function BarberAgenda() {
       {tab === 'schedule' ? (
         <div className="panel stack">
           <p className="muted" style={{ marginTop: 0 }}>
-            Configure início, fim e almoço por dia. Clientes só veem horários dentro desta grade.
+            Configure o expediente da sua agenda. Clientes que abrirem a agenda de{' '}
+            {displayName} só veem horários desta grade.
           </p>
           <div className="schedule-list">
             {schedule.map((day) => (
@@ -350,8 +366,8 @@ export function BarberAgenda() {
       {tab === 'blocks' ? (
         <div className="panel stack">
           <p className="muted" style={{ marginTop: 0 }}>
-            Bloqueie um horário específico (ex.: terça 14:00–15:00). Ele some da agenda do
-            cliente.
+            Bloqueie um horário só na sua agenda (ex.: terça 14:00–15:00). Ele some apenas
+            da agenda de {displayName} para o cliente.
           </p>
           <div className="form-grid schedule-fields">
             <label>

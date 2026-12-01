@@ -36,7 +36,11 @@ public class SecurityConfig {
                         auth ->
                                 auth.requestMatchers("/api/auth/**")
                                         .permitAll()
-                                        .requestMatchers(HttpMethod.GET, "/api/barbers", "/api/services")
+                                        .requestMatchers(
+                                                HttpMethod.GET,
+                                                "/api/barbers",
+                                                "/api/barbers/*",
+                                                "/api/services")
                                         .permitAll()
                                         .requestMatchers(HttpMethod.GET, "/api/barbers/*/slots")
                                         .permitAll()

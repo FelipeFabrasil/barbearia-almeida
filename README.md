@@ -59,12 +59,13 @@ Expediente padrão (editável por barbeiro): seg–sáb 08:00–18:00 com almoç
 - `POST /api/auth/login` — login cliente
 - `POST /api/auth/barber/login` — login barbeiro
 - `GET /api/barbers` — lista barbeiros
+- `GET /api/barbers/{id}` — barbeiro ativo (para abrir a agenda dele)
 - `GET /api/services` — lista serviços
-- `GET /api/barbers/{id}/slots?serviceId=&date=YYYY-MM-DD` — slots livres (expediente − almoço − bloqueios − agendamentos)
-- `POST /api/appointments` — criar (JWT cliente)
+- `GET /api/barbers/{id}/slots?serviceId=&date=YYYY-MM-DD` — slots livres só daquele barbeiro
+- `POST /api/appointments` — criar (JWT cliente; vinculado ao `barberId`)
 - `GET /api/appointments/mine` — meus agendamentos
 - `POST /api/appointments/{id}/cancel` — cancelar
-- `GET /api/barber/agenda?from=&to=` — agenda do barbeiro (JWT barbeiro)
+- `GET /api/barber/agenda?from=&to=` — agenda exclusiva do barbeiro autenticado (`barberId`, `barberName`, `appointments`)
 - `GET/PUT /api/barber/schedule` — grade semanal do barbeiro (início/fim/almoço por dia)
 - `GET /api/barber/blocks?from=&to=` — bloqueios no período
 - `POST /api/barber/blocks` — criar bloqueio (`startsAt`, `endsAt`, `reason?`)
@@ -80,8 +81,8 @@ npm run dev
 
 App em `http://localhost:5173` (proxy `/api` → `http://localhost:8080`).
 
-Fluxo: landing pública (link compartilhável) → cadastro/login → escolher barbeiro → serviço/data → horário → confirmação.  
-Área do barbeiro: `/barbeiro/login` → `/barbeiro/agenda` (abas Agenda, Expediente e Bloqueios).
+Fluxo: landing pública (link compartilhável) → cadastro/login → escolher a agenda do barbeiro (`/agendar` ou `/agendar/:barberId`) → serviço/data → horário → confirmação. Cada agenda é isolada (slots/bloqueios/expediente só daquele barbeiro).  
+Área do barbeiro: `/barbeiro/login` → `/barbeiro/agenda` (só a agenda do barbeiro autenticado: Minha agenda, Meu expediente, Meus bloqueios).
 
 ## Observações
 

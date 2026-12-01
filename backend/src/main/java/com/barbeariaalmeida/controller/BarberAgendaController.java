@@ -26,7 +26,7 @@ public class BarberAgendaController {
             @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return new AgendaResponse(
-                appointmentService.listBarberAgenda(principal.getId(), from, to));
+        // Sempre a agenda do barbeiro autenticado — nunca mistura com outros.
+        return appointmentService.getBarberAgenda(principal.getId(), from, to);
     }
 }

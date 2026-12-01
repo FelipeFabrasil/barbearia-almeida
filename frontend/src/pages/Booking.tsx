@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import {
   api,
   type Appointment,
@@ -37,14 +37,38 @@ function formatMoney(value: number) {
   }).format(value)
 }
 
+function groupByBarber(appointments: Appointment[]) {
+  const groups = new Map<number, { barberName: string; items: Appointment[] }>()
+  for (const item of appointments) {
+    const existing = groups.get(item.barberId)
+    if (existing) {
+      existing.items.push(item)
+    } else {
+      groups.set(item.barberId, { barberName: item.barberName, items: [item] })
+    }
+  }
+  return [...groups.entries()].map(([barberId, group]) => ({
+    barberId,
+    barberName: group.barberName,
+    items: group.items,
+  }))
+}
+
 export function Booking() {
+  const { barberId: barberIdParam } = useParams()
+  const navigate = useNavigate()
   const { auth } = useAuth()
-  const [step, setStep] = useState(1)
+  const routeBarberId = barberIdParam ? Number(barberIdParam) : null
+  const hasBarberRoute = routeBarberId != null && Number.isFinite(routeBarberId)
+
+  const [step, setStep] = useState(hasBarberRoute ? 2 : 1)
   const [barbers, setBarbers] = useState<Barber[]>([])
   const [services, setServices] = useState<ServiceOffering[]>([])
   const [slots, setSlots] = useState<Slot[]>([])
   const [mine, setMine] = useState<Appointment[]>([])
-  const [barberId, setBarberId] = useState<number | null>(null)
+  const [barberId, setBarberId] = useState<number | null>(
+    hasBarberRoute ? routeBarberId : null,
+  )
   const [serviceId, setServiceId] = useState<number | null>(null)
   const [date, setDate] = useState(todayIso())
   const [startsAt, setStartsAt] = useState<string | null>(null)
@@ -60,9 +84,19 @@ export function Booking() {
     () => services.find((s) => s.id === serviceId) ?? null,
     [services, serviceId],
   )
+  const activeBarberId = selectedBarber?.id ?? (hasBarberRoute ? routeBarberId : null)
+  const inBarberAgenda = activeBarberId != null
+
+  const mineForAgenda = useMemo(() => {
+    if (!activeBarberId) return mine
+    return mine.filter((item) => item.barberId === activeBarberId)
+  }, [mine, activeBarberId])
+
+  const mineGrouped = useMemo(() => groupByBarber(mine), [mine])
 
   useEffect(() => {
     if (!auth || auth.role !== 'CLIENT') return
+    setLoading(true)
     Promise.all([api.listBarbers(), api.listServices(), api.myAppointments(auth.token)])
       .then(([b, s, a]) => {
         setBarbers(b)
@@ -72,7 +106,31 @@ export function Booking() {
       .catch((err: unknown) => {
         setError(err instanceof Error ? err.message : 'Erro ao carregar dados')
       })
+      .finally(() => setLoading(false))
   }, [auth])
+
+  useEffect(() => {
+    if (!hasBarberRoute) {
+      setBarberId(null)
+      setStep(1)
+      setStartsAt(null)
+      setConfirmed(null)
+      return
+    }
+    setBarberId(routeBarberId)
+    setStep((prev) => (prev === 1 ? 2 : prev))
+    setStartsAt(null)
+    setConfirmed(null)
+  }, [hasBarberRoute, routeBarberId])
+
+  useEffect(() => {
+    if (!hasBarberRoute || !routeBarberId || barbers.length === 0) return
+    const exists = barbers.some((b) => b.id === routeBarberId)
+    if (!exists) {
+      setError('Agenda deste barbeiro não encontrada.')
+      navigate('/agendar', { replace: true })
+    }
+  }, [hasBarberRoute, routeBarberId, barbers, navigate])
 
   useEffect(() => {
     if (!barberId || !serviceId || !date) return
@@ -124,47 +182,77 @@ export function Booking() {
     }
   }
 
+  function openBarberAgenda(id: number) {
+    setBarberId(id)
+    setServiceId(null)
+    setStartsAt(null)
+    setConfirmed(null)
+    setStep(2)
+    navigate(`/agendar/${id}`)
+  }
+
+  const agendaName = selectedBarber?.name ?? '…'
+
   return (
     <section className="stack">
       <div>
-        <h1 className="section-title">Agendar</h1>
+        <h1 className="section-title">
+          {inBarberAgenda ? `Agenda de ${agendaName}` : 'Agendas'}
+        </h1>
         <p className="section-lead">
-          Olá, {clientName}. Escolha barbeiro, serviço e horário disponível.
+          {inBarberAgenda
+            ? `Olá, ${clientName}. Você está na agenda de ${agendaName} — horários só deste barbeiro.`
+            : `Olá, ${clientName}. Cada barbeiro tem a própria agenda. Escolha uma para ver horários.`}
         </p>
       </div>
 
-      <div className="steps">
-        <span className={step === 1 ? 'on' : ''}>1. Barbeiro</span>
-        <span className={step === 2 ? 'on' : ''}>2. Serviço e data</span>
-        <span className={step === 3 ? 'on' : ''}>3. Horário</span>
-        <span className={step === 4 ? 'on' : ''}>4. Confirmação</span>
-      </div>
-
-      {step === 1 ? (
-        <div className="panel stack">
-          <div className="choice-grid">
-            {barbers.map((barber) => (
-              <button
-                key={barber.id}
-                type="button"
-                className={`choice ${barberId === barber.id ? 'active' : ''}`}
-                onClick={() => {
-                  setBarberId(barber.id)
-                  setStartsAt(null)
-                  setStep(2)
-                }}
-              >
-                <strong>{barber.name}</strong>
-                <span>Horários conforme a agenda do barbeiro</span>
-              </button>
-            ))}
+      {inBarberAgenda ? (
+        <div className="agenda-banner">
+          <div>
+            <span className="agenda-kicker">Agenda exclusiva</span>
+            <strong>{agendaName}</strong>
           </div>
+          <Link className="btn btn-ghost" to="/agendar">
+            Trocar barbeiro
+          </Link>
         </div>
       ) : null}
 
-      {step === 2 ? (
+      {inBarberAgenda ? (
+        <div className="steps">
+          <span className={step === 2 ? 'on' : ''}>1. Serviço e data</span>
+          <span className={step === 3 ? 'on' : ''}>2. Horário</span>
+          <span className={step === 4 ? 'on' : ''}>3. Confirmação</span>
+        </div>
+      ) : null}
+
+      {!inBarberAgenda ? (
         <div className="panel stack">
-          <p className="muted">Barbeiro: {selectedBarber?.name}</p>
+          <p className="muted" style={{ marginTop: 0 }}>
+            As agendas não se misturam: ao abrir uma, você só vê slots daquele barbeiro.
+          </p>
+          {loading && barbers.length === 0 ? (
+            <p className="muted">Carregando agendas…</p>
+          ) : (
+            <div className="choice-grid">
+              {barbers.map((barber) => (
+                <button
+                  key={barber.id}
+                  type="button"
+                  className="choice"
+                  onClick={() => openBarberAgenda(barber.id)}
+                >
+                  <strong>Agenda de {barber.name}</strong>
+                  <span>Ver horários e marcar só com este barbeiro</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      {inBarberAgenda && selectedBarber && step === 2 ? (
+        <div className="panel stack">
           <div className="choice-grid">
             {services.map((service) => (
               <button
@@ -196,29 +284,29 @@ export function Booking() {
             />
           </label>
           <div className="cta-row">
-            <button className="btn btn-ghost" type="button" onClick={() => setStep(1)}>
-              Voltar
-            </button>
+            <Link className="btn btn-ghost" to="/agendar">
+              Outra agenda
+            </Link>
             <button
               className="btn btn-primary"
               type="button"
               disabled={!serviceId}
               onClick={() => setStep(3)}
             >
-              Ver horários
+              Ver horários de {selectedBarber.name}
             </button>
           </div>
         </div>
       ) : null}
 
-      {step === 3 ? (
+      {inBarberAgenda && selectedBarber && step === 3 ? (
         <div className="panel stack">
           <p className="muted">
-            {selectedBarber?.name} · {selectedService?.name} · {date}
+            Agenda de {selectedBarber.name} · {selectedService?.name} · {date}
           </p>
           {loading ? <p className="muted">Carregando horários…</p> : null}
           {!loading && slots.length === 0 ? (
-            <p className="muted">Nenhum horário disponível neste dia.</p>
+            <p className="muted">Nenhum horário disponível neste dia nesta agenda.</p>
           ) : null}
           <div className="slot-grid">
             {slots.map((slot) => (
@@ -242,15 +330,15 @@ export function Booking() {
               disabled={!startsAt || loading}
               onClick={confirm}
             >
-              Confirmar agendamento
+              Confirmar na agenda de {selectedBarber.name}
             </button>
           </div>
         </div>
       ) : null}
 
-      {step === 4 && confirmed ? (
+      {inBarberAgenda && selectedBarber && step === 4 && confirmed ? (
         <div className="panel stack">
-          <p className="success">Agendamento confirmado.</p>
+          <p className="success">Agendamento confirmado nesta agenda.</p>
           <p>
             {confirmed.serviceName} com {confirmed.barberName}
             <br />
@@ -266,11 +354,14 @@ export function Booking() {
               onClick={() => {
                 setConfirmed(null)
                 setStartsAt(null)
-                setStep(1)
+                setStep(2)
               }}
             >
-              Novo agendamento
+              Novo horário nesta agenda
             </button>
+            <Link className="btn btn-ghost" to="/agendar">
+              Outra agenda
+            </Link>
           </div>
         </div>
       ) : null}
@@ -279,27 +370,61 @@ export function Booking() {
 
       <div className="panel">
         <h2 className="section-title" style={{ fontSize: '1.35rem' }}>
-          Meus horários
+          {inBarberAgenda
+            ? `Meus horários com ${agendaName}`
+            : 'Meus horários por agenda'}
         </h2>
-        {mine.length === 0 ? (
+        {inBarberAgenda ? (
+          mineForAgenda.length === 0 ? (
+            <p className="muted">Nenhum agendamento ativo nesta agenda.</p>
+          ) : (
+            <div className="list">
+              {mineForAgenda.map((item) => (
+                <div className="list-item" key={item.id}>
+                  <div>
+                    <strong>{item.serviceName}</strong>
+                    <div className="muted">{formatDateTime(item.startsAt)}</div>
+                  </div>
+                  <button
+                    className="btn btn-danger"
+                    type="button"
+                    onClick={() => cancel(item.id)}
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              ))}
+            </div>
+          )
+        ) : mineGrouped.length === 0 ? (
           <p className="muted">Nenhum agendamento ativo.</p>
         ) : (
-          <div className="list">
-            {mine.map((item) => (
-              <div className="list-item" key={item.id}>
-                <div>
-                  <strong>
-                    {item.serviceName} · {item.barberName}
-                  </strong>
-                  <div className="muted">{formatDateTime(item.startsAt)}</div>
+          <div className="stack">
+            {mineGrouped.map((group) => (
+              <div className="agenda-group" key={group.barberId}>
+                <div className="agenda-group-head">
+                  <strong>Agenda de {group.barberName}</strong>
+                  <Link className="btn btn-ghost" to={`/agendar/${group.barberId}`}>
+                    Abrir agenda
+                  </Link>
                 </div>
-                <button
-                  className="btn btn-danger"
-                  type="button"
-                  onClick={() => cancel(item.id)}
-                >
-                  Cancelar
-                </button>
+                <div className="list">
+                  {group.items.map((item) => (
+                    <div className="list-item" key={item.id}>
+                      <div>
+                        <strong>{item.serviceName}</strong>
+                        <div className="muted">{formatDateTime(item.startsAt)}</div>
+                      </div>
+                      <button
+                        className="btn btn-danger"
+                        type="button"
+                        onClick={() => cancel(item.id)}
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
             ))}
           </div>

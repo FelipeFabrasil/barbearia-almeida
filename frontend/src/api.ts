@@ -102,6 +102,7 @@ export const api = {
       body: JSON.stringify(body),
     }),
   listBarbers: () => request<Barber[]>('/api/barbers'),
+  getBarber: (barberId: number) => request<Barber>(`/api/barbers/${barberId}`),
   listServices: () => request<ServiceOffering[]>('/api/services'),
   listSlots: (barberId: number, serviceId: number, date: string) =>
     request<Slot[]>(
@@ -125,7 +126,7 @@ export const api = {
       token,
     ),
   barberAgenda: (token: string, from: string, to: string) =>
-    request<{ appointments: Appointment[] }>(
+    request<{ barberId: number; barberName: string; appointments: Appointment[] }>(
       `/api/barber/agenda?from=${from}&to=${to}`,
       {},
       token,

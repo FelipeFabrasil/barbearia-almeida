@@ -413,6 +413,62 @@ select:focus {
   gap: 1rem;
 }
 
+.agenda-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: 0.95rem 1.15rem;
+  border: 1px solid rgba(201, 162, 39, 0.35);
+  border-radius: 1rem;
+  background: linear-gradient(
+    135deg,
+    rgba(201, 162, 39, 0.14),
+    rgba(22, 19, 16, 0.7)
+  );
+}
+
+.agenda-banner strong {
+  display: block;
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 1.05rem;
+}
+
+.agenda-kicker {
+  display: block;
+  color: var(--brass-soft);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.2rem;
+}
+
+.agenda-group {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: 0.85rem 1rem;
+  background: rgba(12, 10, 9, 0.35);
+}
+
+.agenda-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.agenda-group-head strong {
+  font-family: var(--font-display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  font-size: 0.95rem;
+}
+
 @keyframes rise {
   from {
     opacity: 0;
