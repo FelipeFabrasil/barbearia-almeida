@@ -60,7 +60,7 @@ export function BarberLogin() {
           {loading ? 'Entrando…' : 'Entrar na agenda'}
         </button>
         <p className="muted">
-          Seed MVP — Almeida: 11999990001 · Ricardo: 11999990002 / barbeiro123
+          Demo / seed — Almeida: 11999990001 · Ricardo: 11999990002 / barbeiro123
         </p>
       </form>
     </section>
