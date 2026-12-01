@@ -1,0 +1,26 @@
+# Node
+node_modules/
+dist/
+frontend/dist/
+*.log
+npm-debug.log*
+
+# Java / Maven
+backend/target/
+*.class
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+*.swp
+
+# Env
+.env
+.env.local
+*.local
+
+# Logs
+logs/
+*.log
