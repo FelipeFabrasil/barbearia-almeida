@@ -90,6 +90,19 @@ Fluxo cliente (UI estilo app dark/gold): abre direto no formulário de login →
 Rotas: `/agendar`, `/agendar/:barberId`, `/historico`, `/feed`, `/perfil`.  
 Área do barbeiro: `/barbeiro/login` → `/barbeiro/agenda` (só a agenda do barbeiro autenticado: Minha agenda, Meu expediente, Meus bloqueios).
 
+## Produção (VPS / Docker)
+
+Stack isolado para conviver com outros serviços na mesma máquina (ex. Evolution API):
+
+```bash
+cp deploy/.env.example .env   # JWT_SECRET, DB_PASSWORD, CORS_ALLOWED_ORIGINS, PUBLIC_APP_URL
+docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+```
+
+- Postgres em `127.0.0.1:5433`, API em `127.0.0.1:8088`, front em `127.0.0.1:3080`
+- Sample nginx + HTTPS: `deploy/nginx-agenda.conf.sample` (subdomínio sugerido: `agenda.<dominio>`)
+- CORS via `CORS_ALLOWED_ORIGINS`; com front e `/api` no mesmo domínio, deixe `VITE_API_URL` vazio
+
 ## Observações
 
 - Integração WhatsApp Business API fica fora deste MVP; `/` (login) serve como link público para compartilhar.
