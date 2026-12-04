@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { BrandHero } from '../components/BrandHero'
@@ -8,11 +8,14 @@ import { sanitizePhoneDigits } from '../loginIdentity'
 
 export function Login() {
   const navigate = useNavigate()
-  const { setAuth } = useAuth()
+  const { auth, setAuth } = useAuth()
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+
+  if (auth?.role === 'CLIENT') return <Navigate to="/agendar" replace />
+  if (auth?.role === 'BARBER') return <Navigate to="/barbeiro/agenda" replace />
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()

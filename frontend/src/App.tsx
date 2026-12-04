@@ -7,7 +7,6 @@ import { Booking } from './pages/Booking'
 import { Feed } from './pages/Feed'
 import { History } from './pages/History'
 import { BarberLogin } from './pages/BarberLogin'
-import { Landing } from './pages/Landing'
 import { Login } from './pages/Login'
 import { Profile } from './pages/Profile'
 import { Register } from './pages/Register'
@@ -55,7 +54,7 @@ export default function App() {
         path="/"
         element={
           <PublicShell>
-            <Landing />
+            <Login />
           </PublicShell>
         }
       />
