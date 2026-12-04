@@ -19,6 +19,11 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class AuthService {
 
+    /** Códigos de barbeiro: 4–6 dígitos. Telefone de cliente: 8–20 dígitos. */
+    static final int BARBER_LOGIN_MAX_DIGITS = 6;
+
+    static final int CLIENT_PHONE_MIN_DIGITS = 8;
+
     private final ClientRepository clientRepository;
     private final BarberRepository barberRepository;
     private final PasswordEncoder passwordEncoder;
@@ -37,7 +42,10 @@ public class AuthService {
 
     @Transactional
     public AuthResponse registerClient(RegisterRequest request) {
-        String phone = normalizePhone(request.phone());
+        String phone = normalizeDigits(request.phone());
+        if (phone.length() < CLIENT_PHONE_MIN_DIGITS) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Telefone inválido");
+        }
         if (clientRepository.existsByPhone(phone)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Telefone já cadastrado");
         }
@@ -57,13 +65,18 @@ public class AuthService {
         return toClientResponse(principal);
     }
 
-    /** Login único: e-mail autentica barbeiro; telefone autentica cliente. */
+    /**
+     * Login único numérico: código curto autentica barbeiro; telefone autentica cliente.
+     */
     public AuthResponse login(LoginRequest request) {
-        String login = request.login().trim();
-        if (looksLikeEmail(login)) {
-            return loginBarber(new BarberLoginRequest(login, request.password()));
+        String digits = normalizeDigits(request.login());
+        if (digits.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciais inválidas");
         }
-        return loginClient(normalizePhone(login), request.password());
+        if (digits.length() <= BARBER_LOGIN_MAX_DIGITS) {
+            return loginBarber(new BarberLoginRequest(digits, request.password()));
+        }
+        return loginClient(digits, request.password());
     }
 
     public AuthResponse loginClient(String phone, String password) {
@@ -88,10 +101,10 @@ public class AuthService {
     }
 
     public AuthResponse loginBarber(BarberLoginRequest request) {
-        String email = normalizeEmail(request.email());
+        String loginNumber = normalizeDigits(request.loginNumber());
         Barber barber =
                 barberRepository
-                        .findByEmailIgnoreCase(email)
+                        .findByLoginNumber(loginNumber)
                         .orElseThrow(
                                 () ->
                                         new ResponseStatusException(
@@ -103,15 +116,11 @@ public class AuthService {
         UserPrincipal principal =
                 new UserPrincipal(
                         barber.getId(),
-                        barber.getEmail(),
+                        barber.getLoginNumber(),
                         barber.getName(),
                         barber.getPasswordHash(),
                         "BARBER");
         return toBarberResponse(principal);
-    }
-
-    static boolean looksLikeEmail(String value) {
-        return value.indexOf('@') >= 0;
     }
 
     private AuthResponse toClientResponse(UserPrincipal principal) {
@@ -134,11 +143,7 @@ public class AuthService {
                 principal.getUsername());
     }
 
-    static String normalizePhone(String phone) {
-        return phone.replaceAll("\\D", "");
-    }
-
-    static String normalizeEmail(String email) {
-        return email.trim().toLowerCase();
+    static String normalizeDigits(String value) {
+        return value == null ? "" : value.replaceAll("\\D", "");
     }
 }

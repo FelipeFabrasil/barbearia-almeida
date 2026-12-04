@@ -1,29 +1,28 @@
-/** Detecta se o identificador de login é e-mail (barbeiro) ou telefone (cliente). */
-export function looksLikeEmail(value: string): boolean {
-  return value.trim().includes('@')
-}
+/** Códigos de barbeiro: 4–6 dígitos. Telefone de cliente: 8+ dígitos. */
+export const BARBER_LOGIN_MAX_DIGITS = 6
+export const CLIENT_PHONE_MIN_DIGITS = 8
 
-/** Letras ou @ indicam caminho de e-mail no campo unificado. */
-export function looksLikeEmailInput(value: string): boolean {
-  return /[a-zA-Z@]/.test(value)
-}
-
-/** Campo unificado: só dígitos no telefone; libera letras/@ para e-mail. */
-export function sanitizeLoginIdentity(value: string): string {
-  if (looksLikeEmailInput(value)) return value
+/** Somente dígitos (login unificado, telefone ou número do barbeiro). */
+export function sanitizeDigits(value: string): string {
   return value.replace(/\D/g, '')
 }
 
-/** Telefone de cadastro: somente dígitos. */
+/** Alias para cadastro de cliente. */
 export function sanitizePhoneDigits(value: string): string {
-  return value.replace(/\D/g, '')
+  return sanitizeDigits(value)
 }
 
-export type LoginRoleHint = 'email' | 'phone' | 'unknown'
+export type LoginRoleHint = 'barber' | 'phone' | 'unknown'
 
+/** Discrimina código curto (barbeiro) vs telefone (cliente). */
 export function loginRoleHint(value: string): LoginRoleHint {
-  const trimmed = value.trim()
-  if (!trimmed) return 'unknown'
-  if (looksLikeEmail(trimmed) || looksLikeEmailInput(trimmed)) return 'email'
-  return 'phone'
+  const digits = sanitizeDigits(value)
+  if (!digits) return 'unknown'
+  if (digits.length <= BARBER_LOGIN_MAX_DIGITS) return 'barber'
+  if (digits.length >= CLIENT_PHONE_MIN_DIGITS) return 'phone'
+  return 'unknown'
+}
+
+export function looksLikeBarberLogin(value: string): boolean {
+  return loginRoleHint(value) === 'barber'
 }

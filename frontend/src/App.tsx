@@ -6,6 +6,7 @@ import { BarberAgenda } from './pages/BarberAgenda'
 import { Booking } from './pages/Booking'
 import { Feed } from './pages/Feed'
 import { History } from './pages/History'
+import { BarberLogin } from './pages/BarberLogin'
 import { Landing } from './pages/Landing'
 import { Login } from './pages/Login'
 import { Profile } from './pages/Profile'
@@ -79,7 +80,14 @@ export default function App() {
       <Route path="/historico" element={<History />} />
       <Route path="/feed" element={<Feed />} />
       <Route path="/perfil" element={<Profile />} />
-      <Route path="/barbeiro/login" element={<Navigate to="/login" replace />} />
+      <Route
+        path="/barbeiro/login"
+        element={
+          <PublicShell>
+            <BarberLogin />
+          </PublicShell>
+        }
+      />
       <Route
         path="/barbeiro/agenda"
         element={

@@ -7,5 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface BarberRepository extends JpaRepository<Barber, Long> {
     List<Barber> findByActiveTrueOrderByNameAsc();
-    Optional<Barber> findByEmailIgnoreCase(String email);
+
+    Optional<Barber> findByLoginNumber(String loginNumber);
 }

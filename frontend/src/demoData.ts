@@ -46,7 +46,7 @@ const DEFAULT_SCHEDULE: WeeklyHour[] = [
 
 type DemoUser = {
   phone: string | null
-  email: string | null
+  loginNumber: string | null
   fullName: string
   password: string
   role: 'CLIENT' | 'BARBER'
@@ -67,47 +67,48 @@ function writeJson(key: string, value: unknown) {
   localStorage.setItem(key, JSON.stringify(value))
 }
 
-function normalizeDemoUsers(users: DemoUser[]): DemoUser[] {
+function defaultBarberLoginNumber(userId: number): string {
+  if (userId === 1) return '1001'
+  if (userId === 2) return '1002'
+  return String(1000 + userId).slice(0, 6)
+}
+
+/** Migra seed antigo (e-mail) e garante loginNumber nos barbeiros. */
+function normalizeDemoUsers(users: Array<DemoUser & { email?: string | null }>): DemoUser[] {
   let changed = false
   const next = users.map((raw) => {
-    const user = raw as DemoUser & { email?: string | null }
-    if (user.role === 'BARBER' && !user.email) {
-      changed = true
-      const email =
-        user.userId === 2
-          ? 'ricardo@barbeariaalmeida.com'
-          : user.userId === 1
-            ? 'almeida@barbeariaalmeida.com'
-            : `${(user.fullName || 'barbeiro').toLowerCase().replace(/\s+/g, '.')}@barbeariaalmeida.com`
+    if (raw.role === 'BARBER') {
+      const fromEmail =
+        raw.email === 'ricardo@barbeariaalmeida.com'
+          ? '1002'
+          : raw.email === 'almeida@barbeariaalmeida.com'
+            ? '1001'
+            : null
+      const loginNumber =
+        raw.loginNumber?.replace(/\D/g, '') ||
+        fromEmail ||
+        defaultBarberLoginNumber(raw.userId)
+      if (raw.loginNumber !== loginNumber || raw.phone != null || raw.email != null) {
+        changed = true
+      }
       return {
         phone: null,
-        email,
-        fullName: user.fullName,
-        password: user.password,
+        loginNumber,
+        fullName: raw.fullName,
+        password: raw.password,
         role: 'BARBER' as const,
-        userId: user.userId,
+        userId: raw.userId,
       }
     }
-    if (user.role === 'CLIENT') {
-      const phone = user.phone ?? null
-      const email = null
-      if (user.email != null || user.phone !== phone) changed = true
-      return {
-        phone,
-        email,
-        fullName: user.fullName,
-        password: user.password,
-        role: 'CLIENT' as const,
-        userId: user.userId,
-      }
-    }
+    const phone = raw.phone ?? null
+    if (raw.loginNumber != null || raw.email != null || raw.phone !== phone) changed = true
     return {
-      phone: null,
-      email: user.email ?? null,
-      fullName: user.fullName,
-      password: user.password,
-      role: 'BARBER' as const,
-      userId: user.userId,
+      phone,
+      loginNumber: null,
+      fullName: raw.fullName,
+      password: raw.password,
+      role: 'CLIENT' as const,
+      userId: raw.userId,
     }
   })
   if (changed) writeJson(DEMO_USERS_KEY, next)
@@ -115,12 +116,12 @@ function normalizeDemoUsers(users: DemoUser[]): DemoUser[] {
 }
 
 function seedUsers(): DemoUser[] {
-  const existing = readJson<DemoUser[]>(DEMO_USERS_KEY, [])
+  const existing = readJson<Array<DemoUser & { email?: string | null }>>(DEMO_USERS_KEY, [])
   if (existing.length > 0) return normalizeDemoUsers(existing)
   const seeded: DemoUser[] = [
     {
       phone: '11999990000',
-      email: null,
+      loginNumber: null,
       fullName: 'Cliente Demo',
       password: 'cliente123',
       role: 'CLIENT',
@@ -128,7 +129,7 @@ function seedUsers(): DemoUser[] {
     },
     {
       phone: null,
-      email: 'almeida@barbeariaalmeida.com',
+      loginNumber: '1001',
       fullName: 'Almeida',
       password: 'barbeiro123',
       role: 'BARBER',
@@ -136,7 +137,7 @@ function seedUsers(): DemoUser[] {
     },
     {
       phone: null,
-      email: 'ricardo@barbeariaalmeida.com',
+      loginNumber: '1002',
       fullName: 'Ricardo',
       password: 'barbeiro123',
       role: 'BARBER',
@@ -154,7 +155,7 @@ function authFromUser(user: DemoUser): AuthResponse {
     userId: user.userId,
     fullName: user.fullName,
     phone: user.phone,
-    email: user.email,
+    loginNumber: user.loginNumber,
   }
 }
 
@@ -374,7 +375,7 @@ export function handleDemoRequest<T>(
     }
     const user: DemoUser = {
       phone,
-      email: null,
+      loginNumber: null,
       fullName: String(body.fullName ?? 'Cliente'),
       password: String(body.password ?? ''),
       role: 'CLIENT',
@@ -387,27 +388,26 @@ export function handleDemoRequest<T>(
 
   if (pathname === '/api/auth/login' && method === 'POST') {
     const users = seedUsers()
-    const login = String(body.login ?? body.phone ?? '').trim()
+    const digits = String(body.login ?? body.phone ?? '').replace(/\D/g, '')
     const password = String(body.password ?? '')
-    if (login.includes('@')) {
-      const email = login.toLowerCase()
+    if (digits.length > 0 && digits.length <= 6) {
       const user = users.find(
         (item) =>
           item.role === 'BARBER' &&
-          item.email?.toLowerCase() === email &&
+          item.loginNumber === digits &&
           item.password === password,
       )
-      if (!user) throw new Error('E-mail ou senha inválidos')
+      if (!user) throw new Error('Número de login ou senha inválidos')
       return authFromUser(user) as T
     }
-    const phone = login.replace(/\D/g, '')
+    const phone = digits
     let user = users.find(
       (item) => item.role === 'CLIENT' && item.phone === phone && item.password === password,
     )
     if (!user) {
       user = {
         phone: phone || '11999990000',
-        email: null,
+        loginNumber: null,
         fullName: 'Cliente Demo',
         password: password || 'cliente123',
         role: 'CLIENT',
@@ -421,15 +421,15 @@ export function handleDemoRequest<T>(
 
   if (pathname === '/api/auth/barber/login' && method === 'POST') {
     const users = seedUsers()
-    const email = String(body.email ?? '').trim().toLowerCase()
+    const loginNumber = String(body.loginNumber ?? '').replace(/\D/g, '')
     const password = String(body.password ?? '')
     const user = users.find(
       (item) =>
         item.role === 'BARBER' &&
-        item.email?.toLowerCase() === email &&
+        item.loginNumber === loginNumber &&
         item.password === password,
     )
-    if (!user) throw new Error('E-mail ou senha inválidos')
+    if (!user) throw new Error('Número de login ou senha inválidos')
     return authFromUser(user) as T
   }
 

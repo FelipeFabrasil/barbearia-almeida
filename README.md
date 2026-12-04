@@ -43,25 +43,25 @@ API em `http://localhost:8080`.
 
 ### Seed (MVP)
 
-Barbeiros (login por e-mail + senha):
+Barbeiros (login por **número de login** + senha; códigos de 4 dígitos, distintos do telefone do cliente):
 
-| Nome | E-mail | Senha |
-|------|--------|-------|
-| Almeida | `almeida@barbeariaalmeida.com` | `barbeiro123` |
-| Ricardo | `ricardo@barbeariaalmeida.com` | `barbeiro123` |
+| Nome | Número de login | Senha |
+|------|-----------------|-------|
+| Almeida | `1001` | `barbeiro123` |
+| Ricardo | `1002` | `barbeiro123` |
 
 Clientes usam telefone + senha no cadastro/login (não há seed de cliente).
 
 Serviços: Corte (30 min), Barba (30 min), Corte + Barba (60 min).  
 Expediente padrão (editável por barbeiro): seg–sáb 08:00–18:00 com almoço 12:00–13:00; domingo fechado. Slots de 30 min.
 
-> Se o Postgres já tinha barbeiros antigos com telefone, recrie o volume (`docker compose down -v && docker compose up -d`) para o seed com e-mail.
+> Se o Postgres ainda tinha barbeiros com e-mail, recrie o volume (`docker compose down -v && docker compose up -d`) para o seed com número de login.
 
 ### Endpoints principais
 
 - `POST /api/auth/register` — cadastro cliente (telefone, nome completo, senha)
-- `POST /api/auth/login` — login cliente (telefone + senha)
-- `POST /api/auth/barber/login` — login barbeiro (e-mail + senha)
+- `POST /api/auth/login` — login numérico: telefone (≥8 dígitos) → cliente; código curto (≤6) → barbeiro
+- `POST /api/auth/barber/login` — login barbeiro (`loginNumber` + senha)
 - `GET /api/barbers` — lista barbeiros
 - `GET /api/barbers/{id}` — barbeiro ativo (para abrir a agenda dele)
 - `GET /api/services` — lista serviços
@@ -85,10 +85,10 @@ npm run dev
 
 App em `http://localhost:5173` (proxy `/api` → `http://localhost:8080`).
 
-Login único em `/login`: telefone autentica cliente; e-mail autentica barbeiro. Cadastro de cliente permanece em `/cadastro` (telefone).  
+Entradas separadas (só dígitos): cliente em `/login` (telefone); barbeiro em `/barbeiro/login` (número de login 4–6 dígitos). Cadastro de cliente em `/cadastro`.  
 Fluxo cliente (UI estilo app dark/gold): landing → cadastro/login → `/agendar` (logo + seletores barbeiro / serviço / data e hora + CTA Agendar) com bottom nav **Agendar | Histórico | Feed | Perfil**.  
 Rotas: `/agendar`, `/agendar/:barberId`, `/historico`, `/feed`, `/perfil`.  
-Área do barbeiro: `/login` (e-mail) → `/barbeiro/agenda` (só a agenda do barbeiro autenticado: Minha agenda, Meu expediente, Meus bloqueios). `/barbeiro/login` redireciona para `/login`.
+Área do barbeiro: `/barbeiro/login` → `/barbeiro/agenda` (só a agenda do barbeiro autenticado: Minha agenda, Meu expediente, Meus bloqueios).
 
 ## Observações
 
