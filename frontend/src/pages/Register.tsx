@@ -4,6 +4,7 @@ import { api } from '../api'
 import { useAuth } from '../auth'
 import { BrandHero } from '../components/BrandHero'
 import { IconLock, IconPhone, IconUser } from '../components/Icons'
+import { sanitizePhoneDigits } from '../loginIdentity'
 
 export function Register() {
   const navigate = useNavigate()
@@ -51,10 +52,11 @@ export function Register() {
             <IconPhone />
             <input
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => setPhone(sanitizePhoneDigits(e.target.value))}
               required
               minLength={8}
-              inputMode="tel"
+              inputMode="numeric"
+              pattern="[0-9]*"
               autoComplete="tel"
               placeholder="Telefone"
             />

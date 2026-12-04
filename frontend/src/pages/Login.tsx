@@ -4,7 +4,7 @@ import { api } from '../api'
 import { useAuth } from '../auth'
 import { BrandHero } from '../components/BrandHero'
 import { IconLock, IconMail, IconPhone } from '../components/Icons'
-import { loginRoleHint, looksLikeEmail } from '../loginIdentity'
+import { loginRoleHint, looksLikeEmailInput, sanitizeLoginIdentity } from '../loginIdentity'
 
 export function Login() {
   const navigate = useNavigate()
@@ -44,9 +44,9 @@ export function Login() {
             {hint === 'email' ? <IconMail /> : <IconPhone />}
             <input
               value={login}
-              onChange={(e) => setLogin(e.target.value)}
+              onChange={(e) => setLogin(sanitizeLoginIdentity(e.target.value))}
               required
-              inputMode={looksLikeEmail(login) ? 'email' : 'tel'}
+              inputMode={looksLikeEmailInput(login) ? 'email' : 'numeric'}
               autoComplete="username"
               placeholder="Telefone ou e-mail"
             />
