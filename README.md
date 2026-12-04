@@ -47,8 +47,8 @@ Barbeiros (login por **número de login** + senha; códigos de 4 dígitos, disti
 
 | Nome | Número de login | Senha |
 |------|-----------------|-------|
-| Almeida | `1001` | `barbeiro123` |
-| Ricardo | `1002` | `barbeiro123` |
+| Wesley | `1001` | `barbeiro123` |
+| Bruno | `1002` | `barbeiro123` |
 
 Clientes usam telefone + senha no cadastro/login (não há seed de cliente).
 

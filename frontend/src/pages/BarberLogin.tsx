@@ -73,7 +73,7 @@ export function BarberLogin() {
           É cliente? <Link to="/login">Entrar com telefone</Link>
         </p>
         <p className="muted demo-hint">
-          Seed — Almeida: 1001 · Ricardo: 1002 / barbeiro123
+          Seed — Wesley: 1001 · Bruno: 1002 / barbeiro123
         </p>
       </div>
     </section>

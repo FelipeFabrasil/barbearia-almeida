@@ -32,8 +32,11 @@ public class DataSeeder implements CommandLineRunner {
     @Override
     public void run(String... args) {
         if (barberRepository.count() == 0) {
-            seedBarber("Almeida", "1001", "barbeiro123");
-            seedBarber("Ricardo", "1002", "barbeiro123");
+            seedBarber("Wesley", "1001", "barbeiro123");
+            seedBarber("Bruno", "1002", "barbeiro123");
+        } else {
+            renameBarberIfNeeded("1001", "Wesley");
+            renameBarberIfNeeded("1002", "Bruno");
         }
         for (Barber barber : barberRepository.findAll()) {
             scheduleService.ensureDefaultSchedule(barber);
@@ -52,6 +55,18 @@ public class DataSeeder implements CommandLineRunner {
         barber.setPasswordHash(passwordEncoder.encode(password));
         barber.setActive(true);
         barberRepository.save(barber);
+    }
+
+    private void renameBarberIfNeeded(String loginNumber, String name) {
+        barberRepository
+                .findByLoginNumber(loginNumber)
+                .ifPresent(
+                        barber -> {
+                            if (!name.equals(barber.getName())) {
+                                barber.setName(name);
+                                barberRepository.save(barber);
+                            }
+                        });
     }
 
     private void seedService(String code, String name, int duration, String price) {
