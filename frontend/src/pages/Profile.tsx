@@ -19,7 +19,7 @@ export function Profile() {
           <h2>{auth.fullName}</h2>
           <p className="profile-phone">
             <IconPhone />
-            <span>{auth.phone}</span>
+            <span>{auth.phone ?? '—'}</span>
           </p>
         </div>
 

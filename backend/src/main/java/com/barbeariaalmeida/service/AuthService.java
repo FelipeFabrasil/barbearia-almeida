@@ -1,6 +1,7 @@
 package com.barbeariaalmeida.service;
 
 import com.barbeariaalmeida.dto.AuthDtos.AuthResponse;
+import com.barbeariaalmeida.dto.AuthDtos.BarberLoginRequest;
 import com.barbeariaalmeida.dto.AuthDtos.LoginRequest;
 import com.barbeariaalmeida.dto.AuthDtos.RegisterRequest;
 import com.barbeariaalmeida.entity.Barber;
@@ -53,7 +54,7 @@ public class AuthService {
                         client.getFullName(),
                         client.getPasswordHash(),
                         "CLIENT");
-        return toResponse(principal);
+        return toClientResponse(principal);
     }
 
     public AuthResponse loginClient(LoginRequest request) {
@@ -75,14 +76,14 @@ public class AuthService {
                         client.getFullName(),
                         client.getPasswordHash(),
                         "CLIENT");
-        return toResponse(principal);
+        return toClientResponse(principal);
     }
 
-    public AuthResponse loginBarber(LoginRequest request) {
-        String phone = normalizePhone(request.phone());
+    public AuthResponse loginBarber(BarberLoginRequest request) {
+        String email = normalizeEmail(request.email());
         Barber barber =
                 barberRepository
-                        .findByPhone(phone)
+                        .findByEmailIgnoreCase(email)
                         .orElseThrow(
                                 () ->
                                         new ResponseStatusException(
@@ -94,23 +95,38 @@ public class AuthService {
         UserPrincipal principal =
                 new UserPrincipal(
                         barber.getId(),
-                        barber.getPhone(),
+                        barber.getEmail(),
                         barber.getName(),
                         barber.getPasswordHash(),
                         "BARBER");
-        return toResponse(principal);
+        return toBarberResponse(principal);
     }
 
-    private AuthResponse toResponse(UserPrincipal principal) {
+    private AuthResponse toClientResponse(UserPrincipal principal) {
         return new AuthResponse(
                 jwtService.generateToken(principal),
                 principal.getRole(),
                 principal.getId(),
                 principal.getFullName(),
+                principal.getUsername(),
+                null);
+    }
+
+    private AuthResponse toBarberResponse(UserPrincipal principal) {
+        return new AuthResponse(
+                jwtService.generateToken(principal),
+                principal.getRole(),
+                principal.getId(),
+                principal.getFullName(),
+                null,
                 principal.getUsername());
     }
 
     static String normalizePhone(String phone) {
         return phone.replaceAll("\\D", "");
+    }
+
+    static String normalizeEmail(String email) {
+        return email.trim().toLowerCase();
     }
 }

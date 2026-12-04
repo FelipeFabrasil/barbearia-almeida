@@ -302,6 +302,15 @@ select {
   background: var(--gold);
 }
 
+.auth-role {
+  margin: 0 0 0.55rem;
+  color: var(--gold);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .book-copy p,
 .auth-lead,
 .feed-copy {

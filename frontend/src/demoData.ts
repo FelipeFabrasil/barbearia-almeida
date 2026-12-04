@@ -45,7 +45,8 @@ const DEFAULT_SCHEDULE: WeeklyHour[] = [
 }))
 
 type DemoUser = {
-  phone: string
+  phone: string | null
+  email: string | null
   fullName: string
   password: string
   role: 'CLIENT' | 'BARBER'
@@ -66,26 +67,76 @@ function writeJson(key: string, value: unknown) {
   localStorage.setItem(key, JSON.stringify(value))
 }
 
+function normalizeDemoUsers(users: DemoUser[]): DemoUser[] {
+  let changed = false
+  const next = users.map((raw) => {
+    const user = raw as DemoUser & { email?: string | null }
+    if (user.role === 'BARBER' && !user.email) {
+      changed = true
+      const email =
+        user.userId === 2
+          ? 'ricardo@barbeariaalmeida.com'
+          : user.userId === 1
+            ? 'almeida@barbeariaalmeida.com'
+            : `${(user.fullName || 'barbeiro').toLowerCase().replace(/\s+/g, '.')}@barbeariaalmeida.com`
+      return {
+        phone: null,
+        email,
+        fullName: user.fullName,
+        password: user.password,
+        role: 'BARBER' as const,
+        userId: user.userId,
+      }
+    }
+    if (user.role === 'CLIENT') {
+      const phone = user.phone ?? null
+      const email = null
+      if (user.email != null || user.phone !== phone) changed = true
+      return {
+        phone,
+        email,
+        fullName: user.fullName,
+        password: user.password,
+        role: 'CLIENT' as const,
+        userId: user.userId,
+      }
+    }
+    return {
+      phone: null,
+      email: user.email ?? null,
+      fullName: user.fullName,
+      password: user.password,
+      role: 'BARBER' as const,
+      userId: user.userId,
+    }
+  })
+  if (changed) writeJson(DEMO_USERS_KEY, next)
+  return next
+}
+
 function seedUsers(): DemoUser[] {
   const existing = readJson<DemoUser[]>(DEMO_USERS_KEY, [])
-  if (existing.length > 0) return existing
+  if (existing.length > 0) return normalizeDemoUsers(existing)
   const seeded: DemoUser[] = [
     {
       phone: '11999990000',
+      email: null,
       fullName: 'Cliente Demo',
       password: 'cliente123',
       role: 'CLIENT',
       userId: 100,
     },
     {
-      phone: '11999990001',
+      phone: null,
+      email: 'almeida@barbeariaalmeida.com',
       fullName: 'Almeida',
       password: 'barbeiro123',
       role: 'BARBER',
       userId: 1,
     },
     {
-      phone: '11999990002',
+      phone: null,
+      email: 'ricardo@barbeariaalmeida.com',
       fullName: 'Ricardo',
       password: 'barbeiro123',
       role: 'BARBER',
@@ -103,6 +154,7 @@ function authFromUser(user: DemoUser): AuthResponse {
     userId: user.userId,
     fullName: user.fullName,
     phone: user.phone,
+    email: user.email,
   }
 }
 
@@ -316,12 +368,13 @@ export function handleDemoRequest<T>(
 
   if (pathname === '/api/auth/register' && method === 'POST') {
     const users = seedUsers()
-    const phone = String(body.phone ?? '')
-    if (users.some((user) => user.phone === phone)) {
+    const phone = String(body.phone ?? '').replace(/\D/g, '')
+    if (users.some((user) => user.role === 'CLIENT' && user.phone === phone)) {
       throw new Error('Telefone já cadastrado')
     }
     const user: DemoUser = {
       phone,
+      email: null,
       fullName: String(body.fullName ?? 'Cliente'),
       password: String(body.password ?? ''),
       role: 'CLIENT',
@@ -334,7 +387,7 @@ export function handleDemoRequest<T>(
 
   if (pathname === '/api/auth/login' && method === 'POST') {
     const users = seedUsers()
-    const phone = String(body.phone ?? '')
+    const phone = String(body.phone ?? '').replace(/\D/g, '')
     const password = String(body.password ?? '')
     let user = users.find(
       (item) => item.role === 'CLIENT' && item.phone === phone && item.password === password,
@@ -342,6 +395,7 @@ export function handleDemoRequest<T>(
     if (!user) {
       user = {
         phone: phone || '11999990000',
+        email: null,
         fullName: 'Cliente Demo',
         password: password || 'cliente123',
         role: 'CLIENT',
@@ -355,12 +409,15 @@ export function handleDemoRequest<T>(
 
   if (pathname === '/api/auth/barber/login' && method === 'POST') {
     const users = seedUsers()
-    const phone = String(body.phone ?? '')
+    const email = String(body.email ?? '').trim().toLowerCase()
     const password = String(body.password ?? '')
     const user = users.find(
-      (item) => item.role === 'BARBER' && item.phone === phone && item.password === password,
+      (item) =>
+        item.role === 'BARBER' &&
+        item.email?.toLowerCase() === email &&
+        item.password === password,
     )
-    if (!user) throw new Error('Telefone ou senha inválidos')
+    if (!user) throw new Error('E-mail ou senha inválidos')
     return authFromUser(user) as T
   }
 
@@ -451,7 +508,7 @@ export function handleDemoRequest<T>(
       endsAt: addMinutes(startsAt, service.durationMinutes),
       status: 'SCHEDULED',
       clientName: user.fullName,
-      clientPhone: user.phone,
+      clientPhone: user.phone ?? '',
     }
     const all = [...getAppointments(), appointment]
     writeJson(DEMO_APPOINTMENTS_KEY, all)

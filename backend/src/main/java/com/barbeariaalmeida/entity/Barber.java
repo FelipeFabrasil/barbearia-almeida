@@ -3,7 +3,7 @@ package com.barbeariaalmeida.entity;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "barbers", uniqueConstraints = @UniqueConstraint(columnNames = "phone"))
+@Table(name = "barbers", uniqueConstraints = @UniqueConstraint(columnNames = "email"))
 public class Barber {
 
     @Id
@@ -13,8 +13,8 @@ public class Barber {
     @Column(nullable = false, length = 120)
     private String name;
 
-    @Column(nullable = false, length = 20)
-    private String phone;
+    @Column(nullable = false, length = 160)
+    private String email;
 
     @Column(nullable = false)
     private String passwordHash;
@@ -38,12 +38,12 @@ public class Barber {
         this.name = name;
     }
 
-    public String getPhone() {
-        return phone;
+    public String getEmail() {
+        return email;
     }
 
-    public void setPhone(String phone) {
-        this.phone = phone;
+    public void setEmail(String email) {
+        this.email = email;
     }
 
     public String getPasswordHash() {

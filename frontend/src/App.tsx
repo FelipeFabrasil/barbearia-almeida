@@ -83,9 +83,9 @@ export default function App() {
       <Route
         path="/barbeiro/login"
         element={
-          <BarberShell>
+          <PublicShell>
             <BarberLogin />
-          </BarberShell>
+          </PublicShell>
         }
       />
       <Route
