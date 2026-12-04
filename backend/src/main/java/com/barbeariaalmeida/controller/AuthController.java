@@ -28,9 +28,10 @@ public class AuthController {
 
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
-        return authService.loginClient(request);
+        return authService.login(request);
     }
 
+    /** Mantido para compatibilidade; o login unificado em {@code /login} cobre barbeiros. */
     @PostMapping("/barber/login")
     public AuthResponse barberLogin(@Valid @RequestBody BarberLoginRequest request) {
         return authService.loginBarber(request);

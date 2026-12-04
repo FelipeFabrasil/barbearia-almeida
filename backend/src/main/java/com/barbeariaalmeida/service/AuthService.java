@@ -57,8 +57,16 @@ public class AuthService {
         return toClientResponse(principal);
     }
 
-    public AuthResponse loginClient(LoginRequest request) {
-        String phone = normalizePhone(request.phone());
+    /** Login único: e-mail autentica barbeiro; telefone autentica cliente. */
+    public AuthResponse login(LoginRequest request) {
+        String login = request.login().trim();
+        if (looksLikeEmail(login)) {
+            return loginBarber(new BarberLoginRequest(login, request.password()));
+        }
+        return loginClient(normalizePhone(login), request.password());
+    }
+
+    public AuthResponse loginClient(String phone, String password) {
         Client client =
                 clientRepository
                         .findByPhone(phone)
@@ -66,7 +74,7 @@ public class AuthService {
                                 () ->
                                         new ResponseStatusException(
                                                 HttpStatus.UNAUTHORIZED, "Credenciais inválidas"));
-        if (!passwordEncoder.matches(request.password(), client.getPasswordHash())) {
+        if (!passwordEncoder.matches(password, client.getPasswordHash())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciais inválidas");
         }
         UserPrincipal principal =
@@ -100,6 +108,10 @@ public class AuthService {
                         barber.getPasswordHash(),
                         "BARBER");
         return toBarberResponse(principal);
+    }
+
+    static boolean looksLikeEmail(String value) {
+        return value.indexOf('@') >= 0;
     }
 
     private AuthResponse toClientResponse(UserPrincipal principal) {

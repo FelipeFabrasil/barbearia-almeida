@@ -85,10 +85,10 @@ npm run dev
 
 App em `http://localhost:5173` (proxy `/api` → `http://localhost:8080`).
 
-Entradas separadas: cliente em `/login` e `/cadastro` (telefone); barbeiro em `/barbeiro/login` (e-mail).  
+Login único em `/login`: telefone autentica cliente; e-mail autentica barbeiro. Cadastro de cliente permanece em `/cadastro` (telefone).  
 Fluxo cliente (UI estilo app dark/gold): landing → cadastro/login → `/agendar` (logo + seletores barbeiro / serviço / data e hora + CTA Agendar) com bottom nav **Agendar | Histórico | Feed | Perfil**.  
 Rotas: `/agendar`, `/agendar/:barberId`, `/historico`, `/feed`, `/perfil`.  
-Área do barbeiro: `/barbeiro/login` → `/barbeiro/agenda` (só a agenda do barbeiro autenticado: Minha agenda, Meu expediente, Meus bloqueios).
+Área do barbeiro: `/login` (e-mail) → `/barbeiro/agenda` (só a agenda do barbeiro autenticado: Minha agenda, Meu expediente, Meus bloqueios). `/barbeiro/login` redireciona para `/login`.
 
 ## Observações
 

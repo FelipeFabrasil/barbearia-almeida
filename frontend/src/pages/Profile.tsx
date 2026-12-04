@@ -1,4 +1,4 @@
-import { Link, Navigate } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { ClientShell } from '../components/ClientShell'
 import { IconPhone, IconUser } from '../components/Icons'
@@ -27,9 +27,6 @@ export function Profile() {
           <button type="button" className="btn btn-primary full" onClick={logout}>
             Sair
           </button>
-          <Link className="btn btn-ghost full" to="/barbeiro/login">
-            Área do barbeiro
-          </Link>
         </div>
       </section>
     </ClientShell>

@@ -3,7 +3,6 @@ import { Link, Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './auth'
 import { DemoBanner } from './components/DemoBanner'
 import { BarberAgenda } from './pages/BarberAgenda'
-import { BarberLogin } from './pages/BarberLogin'
 import { Booking } from './pages/Booking'
 import { Feed } from './pages/Feed'
 import { History } from './pages/History'
@@ -39,7 +38,7 @@ function BarberShell({ children }: { children: ReactNode }) {
               Sair
             </button>
           ) : (
-            <Link to="/barbeiro/login">Entrar</Link>
+            <Link to="/login">Entrar</Link>
           )}
         </nav>
       </header>
@@ -80,14 +79,7 @@ export default function App() {
       <Route path="/historico" element={<History />} />
       <Route path="/feed" element={<Feed />} />
       <Route path="/perfil" element={<Profile />} />
-      <Route
-        path="/barbeiro/login"
-        element={
-          <PublicShell>
-            <BarberLogin />
-          </PublicShell>
-        }
-      />
+      <Route path="/barbeiro/login" element={<Navigate to="/login" replace />} />
       <Route
         path="/barbeiro/agenda"
         element={

@@ -33,9 +33,8 @@ export function Register() {
     <section className="auth-screen">
       <BrandHero />
       <div className="auth-body">
-        <p className="auth-role">Área do cliente</p>
         <h1 className="auth-title underlined">Crie sua conta</h1>
-        <p className="auth-lead">Cadastro com telefone, nome completo e senha.</p>
+        <p className="auth-lead">Cadastro de cliente com telefone, nome completo e senha.</p>
         <form className="auth-form" onSubmit={onSubmit}>
           <label className="field-with-icon">
             <IconUser />
@@ -78,10 +77,7 @@ export function Register() {
           </button>
         </form>
         <p className="auth-footer">
-          Já tem conta? <Link to="/login">Entrar com telefone</Link>
-        </p>
-        <p className="auth-footer">
-          É barbeiro? <Link to="/barbeiro/login">Entrar com e-mail</Link>
+          Já tem conta? <Link to="/login">Entrar</Link>
         </p>
       </div>
     </section>

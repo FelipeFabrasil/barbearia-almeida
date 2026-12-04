@@ -13,8 +13,9 @@ public final class AuthDtos {
             @NotBlank @Size(min = 3, max = 120) String fullName,
             @NotBlank @Size(min = 6, max = 72) String password) {}
 
+    /** Unified login: e-mail → barbeiro, telefone → cliente. */
     public record LoginRequest(
-            @NotBlank String phone,
+            @NotBlank String login,
             @NotBlank String password) {}
 
     public record BarberLoginRequest(
