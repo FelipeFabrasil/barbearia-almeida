@@ -1,0 +1,78 @@
+# Produção na VPS (convive com Evolution API).
+# Uso: docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+#
+# Isolamento: rede barbearia_net, volume próprio, binds só em 127.0.0.1.
+# Portas host sugeridas: Postgres 5433, API 8088, front 3080 (não abrir no firewall).
+
+name: barbearia-almeida
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: barbearia-almeida-db
+    environment:
+      POSTGRES_DB: ${DB_NAME:-barbearia_almeida}
+      POSTGRES_USER: ${DB_USER:-barbearia}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - barbearia_pgdata:/var/lib/postgresql/data
+    networks:
+      - barbearia_net
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${DB_USER:-barbearia} -d ${DB_NAME:-barbearia_almeida}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: barbearia-almeida-api
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-barbearia_almeida}
+      DB_USER: ${DB_USER:-barbearia}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:*}
+    ports:
+      - "127.0.0.1:8088:8080"
+    networks:
+      - barbearia_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-}
+    container_name: barbearia-almeida-web
+    ports:
+      - "127.0.0.1:3080:80"
+    networks:
+      - barbearia_net
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+networks:
+  barbearia_net:
+    name: barbearia_net
+    driver: bridge
+
+volumes:
+  barbearia_pgdata:
+    name: barbearia_pgdata

@@ -25,6 +25,9 @@ app:
   jwt:
     secret: ${JWT_SECRET:barbearia-almeida-dev-secret-change-me-in-production-32chars}
     expiration-ms: 86400000
+  cors:
+    # Vírgula: https://agenda.exemplo.com,http://localhost:*
+    allowed-origin-patterns: ${CORS_ALLOWED_ORIGINS:http://localhost:*,http://127.0.0.1:*}
   business:
     slot-minutes: 30
     timezone: America/Sao_Paulo
