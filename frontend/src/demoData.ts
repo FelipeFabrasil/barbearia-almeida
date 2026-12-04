@@ -387,8 +387,20 @@ export function handleDemoRequest<T>(
 
   if (pathname === '/api/auth/login' && method === 'POST') {
     const users = seedUsers()
-    const phone = String(body.phone ?? '').replace(/\D/g, '')
+    const login = String(body.login ?? body.phone ?? '').trim()
     const password = String(body.password ?? '')
+    if (login.includes('@')) {
+      const email = login.toLowerCase()
+      const user = users.find(
+        (item) =>
+          item.role === 'BARBER' &&
+          item.email?.toLowerCase() === email &&
+          item.password === password,
+      )
+      if (!user) throw new Error('E-mail ou senha inválidos')
+      return authFromUser(user) as T
+    }
+    const phone = login.replace(/\D/g, '')
     let user = users.find(
       (item) => item.role === 'CLIENT' && item.phone === phone && item.password === password,
     )

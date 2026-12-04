@@ -127,11 +127,12 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
-  login: (body: { phone: string; password: string }) =>
+  login: (body: { login: string; password: string }) =>
     request<AuthResponse>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify(body),
     }),
+  /** Compatibilidade; preferir {@link api.login} com e-mail. */
   barberLogin: (body: { email: string; password: string }) =>
     request<AuthResponse>('/api/auth/barber/login', {
       method: 'POST',

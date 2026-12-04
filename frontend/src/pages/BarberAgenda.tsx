@@ -135,7 +135,7 @@ export function BarberAgenda() {
       .finally(() => setLoading(false))
   }, [auth, range.from, range.to, blockRange.from, blockRange.to])
 
-  if (!auth) return <Navigate to="/barbeiro/login" replace />
+  if (!auth) return <Navigate to="/login" replace />
   if (auth.role !== 'BARBER') return <Navigate to="/agendar" replace />
 
   function updateDay(dayOfWeek: DayOfWeek, patch: Partial<WeeklyHour>) {

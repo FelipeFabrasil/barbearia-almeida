@@ -3,24 +3,27 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { BrandHero } from '../components/BrandHero'
-import { IconLock, IconPhone } from '../components/Icons'
+import { IconLock, IconMail, IconPhone } from '../components/Icons'
+import { loginRoleHint, looksLikeEmail } from '../loginIdentity'
 
 export function Login() {
   const navigate = useNavigate()
   const { setAuth } = useAuth()
-  const [phone, setPhone] = useState('')
+  const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+
+  const hint = loginRoleHint(login)
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
     setLoading(true)
     try {
-      const auth = await api.login({ phone, password })
+      const auth = await api.login({ login, password })
       setAuth(auth)
-      navigate('/agendar')
+      navigate(auth.role === 'BARBER' ? '/barbeiro/agenda' : '/agendar')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Falha no login')
     } finally {
@@ -32,18 +35,20 @@ export function Login() {
     <section className="auth-screen">
       <BrandHero />
       <div className="auth-body">
-        <p className="auth-role">Área do cliente</p>
-        <h1 className="auth-title underlined">Entre com seu telefone</h1>
+        <h1 className="auth-title underlined">Entrar</h1>
+        <p className="auth-lead">
+          Use o telefone se for cliente, ou o e-mail se for barbeiro.
+        </p>
         <form className="auth-form" onSubmit={onSubmit}>
           <label className="field-with-icon">
-            <IconPhone />
+            {hint === 'email' ? <IconMail /> : <IconPhone />}
             <input
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              value={login}
+              onChange={(e) => setLogin(e.target.value)}
               required
-              inputMode="tel"
-              autoComplete="tel"
-              placeholder="Telefone"
+              inputMode={looksLikeEmail(login) ? 'email' : 'tel'}
+              autoComplete="username"
+              placeholder="Telefone ou e-mail"
             />
           </label>
           <label className="field-with-icon">
@@ -59,17 +64,15 @@ export function Login() {
           </label>
           {error ? <p className="error">{error}</p> : null}
           <button className="btn btn-primary full" type="submit" disabled={loading}>
-            {loading ? 'Entrando…' : 'Login'}
+            {loading ? 'Entrando…' : 'Entrar'}
           </button>
         </form>
         <p className="auth-footer">
           Não possui uma conta? <Link to="/cadastro">Faça o seu cadastro</Link>
         </p>
-        <p className="auth-footer">
-          É barbeiro? <Link to="/barbeiro/login">Entrar com e-mail</Link>
-        </p>
         <p className="muted demo-hint">
-          Demo sem API — 11999990000 / cliente123 (qualquer cadastro também funciona).
+          Demo — cliente: 11999990000 / cliente123 · barbeiro: almeida@barbeariaalmeida.com /
+          barbeiro123
         </p>
       </div>
     </section>
