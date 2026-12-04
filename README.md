@@ -85,12 +85,12 @@ npm run dev
 
 App em `http://localhost:5173` (proxy `/api` → `http://localhost:8080`).
 
-Entradas separadas (só dígitos): cliente em `/login` (telefone); barbeiro em `/barbeiro/login` (número de login 4–6 dígitos). Cadastro de cliente em `/cadastro`.  
-Fluxo cliente (UI estilo app dark/gold): landing → cadastro/login → `/agendar` (logo + seletores barbeiro / serviço / data e hora + CTA Agendar) com bottom nav **Agendar | Histórico | Feed | Perfil**.  
+Entradas separadas (só dígitos): cliente em `/` e `/login` (telefone + senha); barbeiro em `/barbeiro/login` (número de login 4–6 dígitos). Cadastro de cliente em `/cadastro`.  
+Fluxo cliente (UI estilo app dark/gold): abre direto no formulário de login → `/agendar` (logo + seletores barbeiro / serviço / data e hora + CTA Agendar) com bottom nav **Agendar | Histórico | Feed | Perfil**.  
 Rotas: `/agendar`, `/agendar/:barberId`, `/historico`, `/feed`, `/perfil`.  
 Área do barbeiro: `/barbeiro/login` → `/barbeiro/agenda` (só a agenda do barbeiro autenticado: Minha agenda, Meu expediente, Meus bloqueios).
 
 ## Observações
 
-- Integração WhatsApp Business API fica fora deste MVP; a landing serve como link público para compartilhar.
+- Integração WhatsApp Business API fica fora deste MVP; `/` (login) serve como link público para compartilhar.
 - Em produção, troque `JWT_SECRET` e as credenciais do banco.
