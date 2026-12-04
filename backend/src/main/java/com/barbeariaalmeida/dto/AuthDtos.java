@@ -1,7 +1,7 @@
 package com.barbeariaalmeida.dto;
 
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public final class AuthDtos {
@@ -13,13 +13,17 @@ public final class AuthDtos {
             @NotBlank @Size(min = 3, max = 120) String fullName,
             @NotBlank @Size(min = 6, max = 72) String password) {}
 
-    /** Unified login: e-mail → barbeiro, telefone → cliente. */
+    /**
+     * Login unificado numérico: número curto (≤6) → barbeiro; telefone (≥8) → cliente.
+     */
     public record LoginRequest(
             @NotBlank String login,
             @NotBlank String password) {}
 
     public record BarberLoginRequest(
-            @NotBlank @Email @Size(max = 160) String email,
+            @NotBlank
+                    @Pattern(regexp = "\\d{4,6}", message = "Número de login deve ter 4 a 6 dígitos")
+                    String loginNumber,
             @NotBlank String password) {}
 
     public record AuthResponse(
@@ -28,5 +32,5 @@ public final class AuthDtos {
             Long userId,
             String fullName,
             String phone,
-            String email) {}
+            String loginNumber) {}
 }

@@ -79,7 +79,10 @@ export function Register() {
           </button>
         </form>
         <p className="auth-footer">
-          Já tem conta? <Link to="/login">Entrar</Link>
+          Já tem conta? <Link to="/login">Entrar com telefone</Link>
+        </p>
+        <p className="auth-footer">
+          É barbeiro? <Link to="/barbeiro/login">Entrar com número de login</Link>
         </p>
       </div>
     </section>

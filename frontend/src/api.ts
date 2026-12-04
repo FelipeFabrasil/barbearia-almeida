@@ -8,7 +8,7 @@ export type AuthResponse = {
   userId: number
   fullName: string
   phone: string | null
-  email: string | null
+  loginNumber: string | null
 }
 
 export type Barber = { id: number; name: string }
@@ -132,8 +132,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
-  /** Compatibilidade; preferir {@link api.login} com e-mail. */
-  barberLogin: (body: { email: string; password: string }) =>
+  barberLogin: (body: { loginNumber: string; password: string }) =>
     request<AuthResponse>('/api/auth/barber/login', {
       method: 'POST',
       body: JSON.stringify(body),
