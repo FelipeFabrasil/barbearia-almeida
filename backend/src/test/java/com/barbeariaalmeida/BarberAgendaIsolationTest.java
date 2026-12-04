@@ -36,14 +36,14 @@ class BarberAgendaIsolationTest {
     void agendasRemainSeparatePerBarber() {
         appointmentRepository.deleteAll();
 
-        Barber almeida =
+        Barber wesley =
                 barberRepository
                         .findByLoginNumber("1001")
-                        .orElseThrow(() -> new IllegalStateException("Barbeiro Almeida ausente"));
-        Barber ricardo =
+                        .orElseThrow(() -> new IllegalStateException("Barbeiro Wesley ausente"));
+        Barber bruno =
                 barberRepository
                         .findByLoginNumber("1002")
-                        .orElseThrow(() -> new IllegalStateException("Barbeiro Ricardo ausente"));
+                        .orElseThrow(() -> new IllegalStateException("Barbeiro Bruno ausente"));
         ServiceOffering corte =
                 serviceRepository.findAll().stream()
                         .filter(s -> "CORTE".equals(s.getCode()))
@@ -61,29 +61,29 @@ class BarberAgendaIsolationTest {
 
         appointmentService.create(
                 client.getId(),
-                new CreateAppointmentRequest(almeida.getId(), corte.getId(), slot));
+                new CreateAppointmentRequest(wesley.getId(), corte.getId(), slot));
         appointmentService.create(
                 client.getId(),
-                new CreateAppointmentRequest(ricardo.getId(), corte.getId(), slot));
+                new CreateAppointmentRequest(bruno.getId(), corte.getId(), slot));
 
-        AgendaResponse almeidaAgenda =
-                appointmentService.getBarberAgenda(almeida.getId(), day, day);
-        AgendaResponse ricardoAgenda =
-                appointmentService.getBarberAgenda(ricardo.getId(), day, day);
+        AgendaResponse wesleyAgenda =
+                appointmentService.getBarberAgenda(wesley.getId(), day, day);
+        AgendaResponse brunoAgenda =
+                appointmentService.getBarberAgenda(bruno.getId(), day, day);
 
-        assertThat(almeidaAgenda.barberId()).isEqualTo(almeida.getId());
-        assertThat(almeidaAgenda.barberName()).isEqualTo("Almeida");
-        assertThat(almeidaAgenda.appointments()).hasSize(1);
-        assertThat(almeidaAgenda.appointments().getFirst().barberId()).isEqualTo(almeida.getId());
-        assertThat(almeidaAgenda.appointments())
-                .noneMatch(item -> item.barberId().equals(ricardo.getId()));
+        assertThat(wesleyAgenda.barberId()).isEqualTo(wesley.getId());
+        assertThat(wesleyAgenda.barberName()).isEqualTo("Wesley");
+        assertThat(wesleyAgenda.appointments()).hasSize(1);
+        assertThat(wesleyAgenda.appointments().getFirst().barberId()).isEqualTo(wesley.getId());
+        assertThat(wesleyAgenda.appointments())
+                .noneMatch(item -> item.barberId().equals(bruno.getId()));
 
-        assertThat(ricardoAgenda.barberId()).isEqualTo(ricardo.getId());
-        assertThat(ricardoAgenda.barberName()).isEqualTo("Ricardo");
-        assertThat(ricardoAgenda.appointments()).hasSize(1);
-        assertThat(ricardoAgenda.appointments().getFirst().barberId()).isEqualTo(ricardo.getId());
-        assertThat(ricardoAgenda.appointments())
-                .noneMatch(item -> item.barberId().equals(almeida.getId()));
+        assertThat(brunoAgenda.barberId()).isEqualTo(bruno.getId());
+        assertThat(brunoAgenda.barberName()).isEqualTo("Bruno");
+        assertThat(brunoAgenda.appointments()).hasSize(1);
+        assertThat(brunoAgenda.appointments().getFirst().barberId()).isEqualTo(bruno.getId());
+        assertThat(brunoAgenda.appointments())
+                .noneMatch(item -> item.barberId().equals(wesley.getId()));
     }
 
     private static LocalDate nextWeekday() {

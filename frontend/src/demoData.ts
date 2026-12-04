@@ -17,8 +17,8 @@ const DEMO_SCHEDULE_KEY = 'barbearia-almeida-demo-schedules'
 const DEMO_USERS_KEY = 'barbearia-almeida-demo-users'
 
 export const DEMO_BARBERS: Barber[] = [
-  { id: 1, name: 'Almeida' },
-  { id: 2, name: 'Ricardo' },
+  { id: 1, name: 'Wesley' },
+  { id: 2, name: 'Bruno' },
 ]
 
 export const DEMO_SERVICES: ServiceOffering[] = [
@@ -73,7 +73,13 @@ function defaultBarberLoginNumber(userId: number): string {
   return String(1000 + userId).slice(0, 6)
 }
 
-/** Migra seed antigo (e-mail) e garante loginNumber nos barbeiros. */
+function canonicalBarberName(loginNumber: string, userId: number): string | null {
+  if (loginNumber === '1001' || userId === 1) return 'Wesley'
+  if (loginNumber === '1002' || userId === 2) return 'Bruno'
+  return null
+}
+
+/** Migra seed antigo (e-mail/nomes) e garante loginNumber nos barbeiros. */
 function normalizeDemoUsers(users: Array<DemoUser & { email?: string | null }>): DemoUser[] {
   let changed = false
   const next = users.map((raw) => {
@@ -88,13 +94,19 @@ function normalizeDemoUsers(users: Array<DemoUser & { email?: string | null }>):
         raw.loginNumber?.replace(/\D/g, '') ||
         fromEmail ||
         defaultBarberLoginNumber(raw.userId)
-      if (raw.loginNumber !== loginNumber || raw.phone != null || raw.email != null) {
+      const fullName = canonicalBarberName(loginNumber, raw.userId) ?? raw.fullName
+      if (
+        raw.loginNumber !== loginNumber ||
+        raw.phone != null ||
+        raw.email != null ||
+        raw.fullName !== fullName
+      ) {
         changed = true
       }
       return {
         phone: null,
         loginNumber,
-        fullName: raw.fullName,
+        fullName,
         password: raw.password,
         role: 'BARBER' as const,
         userId: raw.userId,
@@ -130,7 +142,7 @@ function seedUsers(): DemoUser[] {
     {
       phone: null,
       loginNumber: '1001',
-      fullName: 'Almeida',
+      fullName: 'Wesley',
       password: 'barbeiro123',
       role: 'BARBER',
       userId: 1,
@@ -138,7 +150,7 @@ function seedUsers(): DemoUser[] {
     {
       phone: null,
       loginNumber: '1002',
-      fullName: 'Ricardo',
+      fullName: 'Bruno',
       password: 'barbeiro123',
       role: 'BARBER',
       userId: 2,
@@ -233,7 +245,7 @@ function seedAppointments(): Appointment[] {
     {
       id: 9001,
       barberId: 1,
-      barberName: 'Almeida',
+      barberName: 'Wesley',
       serviceId: 1,
       serviceName: 'Corte',
       startsAt: localIso(day0, 9, 0),
@@ -245,7 +257,7 @@ function seedAppointments(): Appointment[] {
     {
       id: 9002,
       barberId: 1,
-      barberName: 'Almeida',
+      barberName: 'Wesley',
       serviceId: 3,
       serviceName: 'Corte + Barba',
       startsAt: localIso(day0, 10, 0),
@@ -257,7 +269,7 @@ function seedAppointments(): Appointment[] {
     {
       id: 9003,
       barberId: 1,
-      barberName: 'Almeida',
+      barberName: 'Wesley',
       serviceId: 2,
       serviceName: 'Barba',
       startsAt: localIso(day0, 14, 0),
@@ -269,7 +281,7 @@ function seedAppointments(): Appointment[] {
     {
       id: 9004,
       barberId: 1,
-      barberName: 'Almeida',
+      barberName: 'Wesley',
       serviceId: 1,
       serviceName: 'Corte',
       startsAt: localIso(day1, 11, 0),
@@ -281,7 +293,7 @@ function seedAppointments(): Appointment[] {
     {
       id: 9005,
       barberId: 2,
-      barberName: 'Ricardo',
+      barberName: 'Bruno',
       serviceId: 1,
       serviceName: 'Corte',
       startsAt: localIso(day0, 9, 30),
@@ -293,7 +305,7 @@ function seedAppointments(): Appointment[] {
     {
       id: 9006,
       barberId: 2,
-      barberName: 'Ricardo',
+      barberName: 'Bruno',
       serviceId: 3,
       serviceName: 'Corte + Barba',
       startsAt: localIso(day0, 15, 0),
@@ -305,8 +317,25 @@ function seedAppointments(): Appointment[] {
   ]
 }
 
+function normalizeAppointmentBarberNames(items: Appointment[]): Appointment[] {
+  let changed = false
+  const next = items.map((item) => {
+    const barberName =
+      item.barberId === 1 ? 'Wesley' : item.barberId === 2 ? 'Bruno' : item.barberName
+    if (barberName !== item.barberName) {
+      changed = true
+      return { ...item, barberName }
+    }
+    return item
+  })
+  if (changed) writeJson(DEMO_APPOINTMENTS_KEY, next)
+  return next
+}
+
 function getAppointments(): Appointment[] {
-  const existing = readJson<Appointment[]>(DEMO_APPOINTMENTS_KEY, [])
+  const existing = normalizeAppointmentBarberNames(
+    readJson<Appointment[]>(DEMO_APPOINTMENTS_KEY, []),
+  )
   try {
     if (localStorage.getItem(DEMO_SEED_FLAG) === '1') return existing
   } catch {
@@ -317,8 +346,10 @@ function getAppointments(): Appointment[] {
   for (const item of seeded) {
     if (!byId.has(item.id)) byId.set(item.id, item)
   }
-  const merged = [...byId.values()].sort(
-    (a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime(),
+  const merged = normalizeAppointmentBarberNames(
+    [...byId.values()].sort(
+      (a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime(),
+    ),
   )
   writeJson(DEMO_APPOINTMENTS_KEY, merged)
   try {
