@@ -23,11 +23,11 @@ export function Landing() {
           </Link>
           {!auth ? (
             <Link className="btn btn-ghost full" to="/login">
-              Já tenho conta
+              Cliente — entrar com telefone
             </Link>
           ) : null}
           <Link className="text-link" to="/barbeiro/login">
-            Sou barbeiro
+            Barbeiro — entrar com e-mail
           </Link>
         </div>
       </div>

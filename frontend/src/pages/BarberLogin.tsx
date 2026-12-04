@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
+import { BrandHero } from '../components/BrandHero'
+import { IconLock, IconMail } from '../components/Icons'
 
 export function BarberLogin() {
   const navigate = useNavigate()
   const { setAuth } = useAuth()
-  const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -16,7 +18,7 @@ export function BarberLogin() {
     setError(null)
     setLoading(true)
     try {
-      const auth = await api.barberLogin({ phone, password })
+      const auth = await api.barberLogin({ email, password })
       setAuth(auth)
       navigate('/barbeiro/agenda')
     } catch (err) {
@@ -27,42 +29,50 @@ export function BarberLogin() {
   }
 
   return (
-    <section className="stack">
-      <div>
-        <h1 className="section-title">Área do barbeiro</h1>
-        <p className="section-lead">
-          Entre para ver só a sua agenda — horários, expediente e bloqueios.
+    <section className="auth-screen">
+      <BrandHero />
+      <div className="auth-body">
+        <p className="auth-role">Área do barbeiro</p>
+        <h1 className="auth-title underlined">Entre com seu e-mail</h1>
+        <p className="auth-lead">
+          Acesso exclusivo da equipe — use o e-mail cadastrado, não o telefone do cliente.
+        </p>
+        <form className="auth-form" onSubmit={onSubmit}>
+          <label className="field-with-icon">
+            <IconMail />
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              autoComplete="username"
+              placeholder="E-mail"
+            />
+          </label>
+          <label className="field-with-icon">
+            <IconLock />
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              autoComplete="current-password"
+              placeholder="Senha"
+            />
+          </label>
+          {error ? <p className="error">{error}</p> : null}
+          <button className="btn btn-primary full" type="submit" disabled={loading}>
+            {loading ? 'Entrando…' : 'Entrar na agenda'}
+          </button>
+        </form>
+        <p className="auth-footer">
+          É cliente? <Link to="/login">Entrar com telefone</Link>
+        </p>
+        <p className="muted demo-hint">
+          Seed — Almeida: almeida@barbeariaalmeida.com · Ricardo: ricardo@barbeariaalmeida.com /
+          barbeiro123
         </p>
       </div>
-      <form className="panel form-grid" onSubmit={onSubmit}>
-        <label>
-          Telefone
-          <input
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            required
-            inputMode="tel"
-            placeholder="11999990001"
-          />
-        </label>
-        <label>
-          Senha
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            placeholder="Senha do barbeiro"
-          />
-        </label>
-        {error ? <p className="error">{error}</p> : null}
-        <button className="btn btn-primary" type="submit" disabled={loading}>
-          {loading ? 'Entrando…' : 'Entrar na agenda'}
-        </button>
-        <p className="muted">
-          Demo / seed — Almeida: 11999990001 · Ricardo: 11999990002 / barbeiro123
-        </p>
-      </form>
     </section>
   )
 }

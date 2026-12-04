@@ -38,11 +38,11 @@ class BarberAgendaIsolationTest {
 
         Barber almeida =
                 barberRepository
-                        .findByPhone("11999990001")
+                        .findByEmailIgnoreCase("almeida@barbeariaalmeida.com")
                         .orElseThrow(() -> new IllegalStateException("Barbeiro Almeida ausente"));
         Barber ricardo =
                 barberRepository
-                        .findByPhone("11999990002")
+                        .findByEmailIgnoreCase("ricardo@barbeariaalmeida.com")
                         .orElseThrow(() -> new IllegalStateException("Barbeiro Ricardo ausente"));
         ServiceOffering corte =
                 serviceRepository.findAll().stream()

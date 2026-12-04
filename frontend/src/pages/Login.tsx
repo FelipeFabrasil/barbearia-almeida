@@ -32,7 +32,8 @@ export function Login() {
     <section className="auth-screen">
       <BrandHero />
       <div className="auth-body">
-        <h1 className="auth-title underlined">Acesse sua conta</h1>
+        <p className="auth-role">Área do cliente</p>
+        <h1 className="auth-title underlined">Entre com seu telefone</h1>
         <form className="auth-form" onSubmit={onSubmit}>
           <label className="field-with-icon">
             <IconPhone />
@@ -41,6 +42,7 @@ export function Login() {
               onChange={(e) => setPhone(e.target.value)}
               required
               inputMode="tel"
+              autoComplete="tel"
               placeholder="Telefone"
             />
           </label>
@@ -51,6 +53,7 @@ export function Login() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
+              autoComplete="current-password"
               placeholder="Senha"
             />
           </label>
@@ -61,6 +64,9 @@ export function Login() {
         </form>
         <p className="auth-footer">
           Não possui uma conta? <Link to="/cadastro">Faça o seu cadastro</Link>
+        </p>
+        <p className="auth-footer">
+          É barbeiro? <Link to="/barbeiro/login">Entrar com e-mail</Link>
         </p>
         <p className="muted demo-hint">
           Demo sem API — 11999990000 / cliente123 (qualquer cadastro também funciona).

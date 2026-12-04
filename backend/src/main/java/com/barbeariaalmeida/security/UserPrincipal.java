@@ -9,14 +9,15 @@ import org.springframework.security.core.userdetails.UserDetails;
 public class UserPrincipal implements UserDetails {
 
     private final Long id;
-    private final String phone;
+    private final String username;
     private final String fullName;
     private final String passwordHash;
     private final String role;
 
-    public UserPrincipal(Long id, String phone, String fullName, String passwordHash, String role) {
+    public UserPrincipal(
+            Long id, String username, String fullName, String passwordHash, String role) {
         this.id = id;
-        this.phone = phone;
+        this.username = username;
         this.fullName = fullName;
         this.passwordHash = passwordHash;
         this.role = role;
@@ -46,7 +47,7 @@ public class UserPrincipal implements UserDetails {
 
     @Override
     public String getUsername() {
-        return phone;
+        return username;
     }
 
     @Override

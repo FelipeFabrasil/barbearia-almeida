@@ -1,6 +1,7 @@
 package com.barbeariaalmeida.controller;
 
 import com.barbeariaalmeida.dto.AuthDtos.AuthResponse;
+import com.barbeariaalmeida.dto.AuthDtos.BarberLoginRequest;
 import com.barbeariaalmeida.dto.AuthDtos.LoginRequest;
 import com.barbeariaalmeida.dto.AuthDtos.RegisterRequest;
 import com.barbeariaalmeida.service.AuthService;
@@ -31,7 +32,7 @@ public class AuthController {
     }
 
     @PostMapping("/barber/login")
-    public AuthResponse barberLogin(@Valid @RequestBody LoginRequest request) {
+    public AuthResponse barberLogin(@Valid @RequestBody BarberLoginRequest request) {
         return authService.loginBarber(request);
     }
 }

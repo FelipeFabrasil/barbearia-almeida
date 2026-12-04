@@ -7,7 +7,8 @@ export type AuthResponse = {
   role: 'CLIENT' | 'BARBER'
   userId: number
   fullName: string
-  phone: string
+  phone: string | null
+  email: string | null
 }
 
 export type Barber = { id: number; name: string }
@@ -131,7 +132,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
-  barberLogin: (body: { phone: string; password: string }) =>
+  barberLogin: (body: { email: string; password: string }) =>
     request<AuthResponse>('/api/auth/barber/login', {
       method: 'POST',
       body: JSON.stringify(body),
