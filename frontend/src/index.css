@@ -447,6 +447,10 @@ select {
   color: var(--gold);
 }
 
+.field-with-icon.field-with-toggle {
+  grid-template-columns: auto 1fr auto;
+}
+
 .field-with-icon svg {
   width: 1.2rem;
   height: 1.2rem;
@@ -466,6 +470,34 @@ select {
 
 .field-with-icon:focus-within {
   box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.35);
+}
+
+.password-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0.35rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--gold);
+  cursor: pointer;
+  line-height: 0;
+}
+
+.password-toggle:hover {
+  color: var(--gold-soft);
+}
+
+.password-toggle:focus-visible {
+  outline: 2px solid rgba(212, 175, 55, 0.55);
+  outline-offset: 2px;
+}
+
+.password-toggle svg {
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .auth-footer {

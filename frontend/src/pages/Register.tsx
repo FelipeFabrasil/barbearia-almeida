@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { BrandHero } from '../components/BrandHero'
-import { IconLock, IconPhone, IconUser } from '../components/Icons'
+import { IconPhone, IconUser } from '../components/Icons'
+import { PasswordField } from '../components/PasswordField'
 import { sanitizePhoneDigits } from '../loginIdentity'
 
 export function Register() {
@@ -61,18 +62,13 @@ export function Register() {
               placeholder="Telefone"
             />
           </label>
-          <label className="field-with-icon">
-            <IconLock />
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={6}
-              autoComplete="new-password"
-              placeholder="Senha (mín. 6)"
-            />
-          </label>
+          <PasswordField
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            minLength={6}
+            autoComplete="new-password"
+            placeholder="Senha (mín. 6)"
+          />
           {error ? <p className="error">{error}</p> : null}
           <button className="btn btn-primary full" type="submit" disabled={loading}>
             {loading ? 'Cadastrando…' : 'Cadastrar'}

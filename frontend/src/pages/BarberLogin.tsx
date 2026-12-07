@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { BrandHero } from '../components/BrandHero'
-import { IconLock, IconScissors } from '../components/Icons'
+import { IconScissors } from '../components/Icons'
+import { PasswordField } from '../components/PasswordField'
 import { sanitizeDigits } from '../loginIdentity'
 
 export function BarberLogin() {
@@ -53,17 +54,12 @@ export function BarberLogin() {
               placeholder="Número de login"
             />
           </label>
-          <label className="field-with-icon">
-            <IconLock />
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              autoComplete="current-password"
-              placeholder="Senha"
-            />
-          </label>
+          <PasswordField
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
+            placeholder="Senha"
+          />
           {error ? <p className="error">{error}</p> : null}
           <button className="btn btn-primary full" type="submit" disabled={loading}>
             {loading ? 'Entrando…' : 'Entrar na agenda'}
