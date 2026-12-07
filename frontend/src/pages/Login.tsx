@@ -3,7 +3,8 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { BrandHero } from '../components/BrandHero'
-import { IconLock, IconPhone } from '../components/Icons'
+import { IconPhone } from '../components/Icons'
+import { PasswordField } from '../components/PasswordField'
 import { sanitizePhoneDigits } from '../loginIdentity'
 
 export function Login() {
@@ -52,17 +53,12 @@ export function Login() {
               placeholder="Telefone"
             />
           </label>
-          <label className="field-with-icon">
-            <IconLock />
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              autoComplete="current-password"
-              placeholder="Senha"
-            />
-          </label>
+          <PasswordField
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
+            placeholder="Senha"
+          />
           {error ? <p className="error">{error}</p> : null}
           <button className="btn btn-primary full" type="submit" disabled={loading}>
             {loading ? 'Entrando…' : 'Login'}
