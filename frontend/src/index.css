@@ -217,8 +217,12 @@ select {
 }
 
 .public-shell .auth-screen {
+  flex: 1;
   display: flex;
   flex-direction: column;
+  width: 100%;
+  max-width: none;
+  margin: 0;
   padding-bottom: calc(1.5rem + var(--safe-bottom));
   padding-left: var(--safe-left);
   padding-right: var(--safe-right);
@@ -1271,7 +1275,6 @@ select:focus {
 @media (min-width: 900px) {
   .client-main,
   .book-screen,
-  .auth-screen,
   .tab-screen,
   .sheet-panel {
     width: min(420px, 100%);
@@ -1286,12 +1289,10 @@ select:focus {
     max-width: 420px;
   }
 
-  .public-shell,
   .client-shell {
     align-items: center;
   }
 
-  .auth-screen,
   .book-screen,
   .tab-screen {
     border-left: 1px solid rgba(255, 255, 255, 0.04);
@@ -1301,12 +1302,74 @@ select:focus {
     background: rgba(0, 0, 0, 0.35);
   }
 
+  /* Auth: full-bleed split — brand plane + form, no phone column */
+  .public-shell {
+    align-items: stretch;
+  }
+
   .public-shell .auth-screen {
-    padding-left: 0;
-    padding-right: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(22rem, 0.85fr);
+    align-items: stretch;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    min-height: 0;
   }
 
   .public-shell .auth-screen .brand-hero {
     margin-inline: 0;
+    min-height: 100%;
+    height: 100%;
+    align-self: stretch;
+  }
+
+  .public-shell .auth-screen .brand-hero-veil {
+    background: linear-gradient(90deg, transparent 40%, rgba(5, 5, 5, 0.55) 78%, var(--bg) 100%);
+  }
+
+  .public-shell .auth-screen .brand-logo {
+    width: clamp(220px, 28vw, 320px);
+    height: clamp(220px, 28vw, 320px);
+  }
+
+  .public-shell .auth-screen .auth-body {
+    justify-content: center;
+    align-self: stretch;
+    width: 100%;
+    max-width: 28rem;
+    margin: 0 auto;
+    padding: clamp(2rem, 4vw, 3.5rem) clamp(1.75rem, 4vw, 3.25rem);
+    padding-bottom: calc(clamp(2rem, 4vw, 3.5rem) + var(--safe-bottom));
+    text-align: left;
+  }
+
+  .public-shell .auth-screen .auth-title {
+    font-size: clamp(2.6rem, 4vw, 3.4rem);
+  }
+
+  .public-shell .auth-screen .auth-title.underlined::after {
+    left: 0;
+    transform: none;
+  }
+
+  .public-shell .auth-screen .auth-lead {
+    margin-left: 0;
+    margin-right: 0;
+    max-width: 36ch;
+  }
+
+  .public-shell .auth-screen .auth-footer,
+  .public-shell .auth-screen .demo-hint {
+    text-align: left;
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1100px) {
+  .public-shell .auth-screen {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 0.95fr);
   }
 }
